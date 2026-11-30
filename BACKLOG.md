@@ -2,11 +2,9 @@
 
 ## Open
 
-### Add Pittsburgh Premodern Meetup Photo
-- **Goal:** Add a real candid photo from a Pittsburgh Premodern meetup or tournament at The Vault so the site showcases the actual local community alongside the emblem and *Pit Imp* card.
-- **Implementation Notes:**
-  - Optimize as a self-hosted WebP in `public/` (no external image hosts) with explicit `width`/`height` and `loading="lazy"`.
-  - Place as a clean `1px`-framed editorial photo strip between `#about` and `#events` with a short monospace caption (e.g., *"Monthly Premodern at The Vault — Greensburg, PA"*).
+### Expand Pittsburgh Premodern Community Photo Strip
+- **Status:** Initial community photo added (`public/community-lobstercon.jpg` — `@HeyGlisten` at LobsterCon '26).
+- **Next:** Add additional candid photos from local Pittsburgh Premodern meetups / tournaments at The Vault as they're taken (e.g., a 2-up or 3-up framed strip).
 
 ### Investigate Automatic Local Premodern Events via Wizards Event API
 - **Goal:** Automatically discover and list local Pittsburgh-area Premodern (and/or Legacy) Magic: The Gathering events on `pittimps.com` instead of relying solely on manual edits to `public/events.md`.

@@ -413,6 +413,52 @@ button:focus-visible {
   text-align: center;
 }
 
+/* Community Photo Strip */
+.community-figure {
+  margin: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-top: 2px solid var(--accent-color);
+  overflow: hidden;
+}
+
+.community-figure img {
+  display: block;
+  width: 100%;
+  max-height: 460px;
+  object-fit: cover;
+  object-position: center 22%;
+}
+
+.community-caption {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.85rem 1.25rem;
+  border-top: 1px solid var(--border-color);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--text-secondary);
+}
+
+.community-caption strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.community-tag {
+  display: inline-block;
+  padding: 0.14rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: var(--accent-color);
+  background: rgba(255, 182, 18, 0.1);
+  border: 1px solid rgba(255, 182, 18, 0.32);
+}
+
 /* Events Section */
 .section-header-row {
   display: flex;
