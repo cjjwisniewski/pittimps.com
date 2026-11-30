@@ -5,9 +5,27 @@
 - **Map**: https://maps.google.com/?q=David+L.+Lawrence+Convention+Center+1000+Fort+Duquesne+Blvd+Pittsburgh+PA+15222
 
 ## Premodern Tournament
+- **Date**: DEC 5, 2026
+- **Location**: The Vault
+- **Link**: https://vaultgamestore.com/blogs/news/2026-quarter-2-special-events-2
+- **Map**: https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601
+
+## Premodern Tournament
 - **Date**: DEC 19, 2026
 - **Location**: The Vault
-- **Link**: https://vaultgamestore.com/
+- **Link**: https://vaultgamestore.com/blogs/news/2026-quarter-2-special-events-2
+- **Map**: https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601
+
+## Premodern Tournament
+- **Date**: JAN 16, 2027
+- **Location**: The Vault
+- **Link**: https://vaultgamestore.com/blogs/news/2026-quarter-2-special-events-2
+- **Map**: https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601
+
+## Premodern Tournament
+- **Date**: MAR 13, 2027
+- **Location**: The Vault
+- **Link**: https://vaultgamestore.com/blogs/news/2026-quarter-2-special-events-2
 - **Map**: https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601
 
 ## DuressFest 2027
