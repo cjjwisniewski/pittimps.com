@@ -556,6 +556,13 @@ button:focus-visible {
   color: var(--text-muted);
 }
 
+.event-details {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--text-muted);
+  margin-top: 0.1rem;
+}
+
 .event-actions {
   display: flex;
   flex-wrap: wrap;

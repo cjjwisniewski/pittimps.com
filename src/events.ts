@@ -1,6 +1,7 @@
 export interface ParsedEvent {
   title: string;
   location: string;
+  details?: string;
   month: string;
   day: string;
   dateObj: Date;
@@ -140,6 +141,7 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
     const lines = section.trim().split(/\r?\n/);
     const title = lines[0].trim();
     let location = 'TBA';
+    let details: string | undefined;
     let link: string | undefined;
     let map: string | undefined;
     let month = '???';
@@ -165,6 +167,12 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
         location = rawLoc.replace(/\*\*/g, '').trim();
       }
 
+      const detailsMatch = line.match(/^[-*]\s*\*{0,2}(?:details|time)\*{0,2}\s*:\s*(.+)$/i);
+      if (detailsMatch) {
+        const cleaned = detailsMatch[1].replace(/\*\*/g, '').trim();
+        if (cleaned) details = cleaned;
+      }
+
       const linkMatch = line.match(/^[-*]\s*\*{0,2}link\*{0,2}\s*:\s*(.+)$/i);
       if (linkMatch) {
         link = sanitizeHttpUrl(linkMatch[1]);
@@ -179,6 +187,7 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
     allEvents.push({
       title,
       location,
+      ...(details ? { details } : {}),
       month,
       day,
       dateObj,

@@ -268,6 +268,13 @@ function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
 
   infoEl.appendChild(locEl);
 
+  if (event.details) {
+    const detailsEl = document.createElement('span');
+    detailsEl.className = 'event-details';
+    detailsEl.textContent = event.details;
+    infoEl.appendChild(detailsEl);
+  }
+
   const actionsEl = document.createElement('div');
   actionsEl.className = 'event-actions';
 

@@ -30,6 +30,7 @@ test('parseEventsMarkdown parses single dates, multi-day ranges, and expires pas
 ## Past Yearless
 - **Date**: FEB 15
 - **Location**: The Vault
+- **Details**: 12:00 PM · $25 · Playtest card friendly
 - **Link**: https://vaultgamestore.com/
 - **Map**: https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601
 
@@ -53,6 +54,7 @@ test('parseEventsMarkdown parses single dates, multi-day ranges, and expires pas
   assert.equal(parsed[1].month, 'FEB');
   assert.equal(parsed[1].day, '15');
   assert.equal(parsed[1].dateObj.getFullYear(), 2026);
+  assert.equal(parsed[1].details, '12:00 PM · $25 · Playtest card friendly');
   assert.equal(parsed[1].link, 'https://vaultgamestore.com/');
 
   assert.equal(parsed[2].title, 'Cross-Month Range');
