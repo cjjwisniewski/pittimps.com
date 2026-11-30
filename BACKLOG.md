@@ -3,7 +3,7 @@
 ## Open
 
 ### Expand Pittsburgh Premodern Community Photo Strip
-- **Status:** Initial community photo added (`public/community-lobstercon.jpg` — `@HeyGlisten` at LobsterCon '26).
+- **Status:** Initial community photo added (`public/community-lobstercon.jpg` — `@HeyGlisten` at LobsterCon '25).
 - **Next:** Add additional candid photos from local Pittsburgh Premodern meetups / tournaments at The Vault as they're taken (e.g., a 2-up or 3-up framed strip).
 
 ### Investigate Automatic Local Premodern Events via Wizards Event API
