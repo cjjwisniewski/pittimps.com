@@ -1,4 +1,11 @@
-import '@fontsource-variable/inter';
+import '@fontsource/barlow-condensed/700.css';
+import '@fontsource/barlow-condensed/800.css';
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-sans/700.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
 import './style.css';
 import {
   extractLocationAddress,
@@ -78,31 +85,6 @@ document.addEventListener('keydown', (e) => {
     }
   }
 });
-
-// Setup card 3D hover effect (hover devices only, respecting reduced motion)
-const card = document.querySelector('.mtg-card') as HTMLDivElement | null;
-const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const supportsHover = window.matchMedia('(hover: hover)').matches;
-
-if (card && !prefersReducedMotion && supportsHover) {
-  document.addEventListener('mousemove', (e) => {
-    const x = (window.innerWidth / 2 - e.pageX) / 60;
-    const y = (window.innerHeight / 2 - e.pageY) / 60;
-    card.style.transform = `perspective(1000px) rotateY(${x}deg) rotateX(${y}deg)`;
-  });
-
-  card.addEventListener('mousemove', (e) => {
-    const rect = card.getBoundingClientRect();
-    const mx = ((e.clientX - rect.left) / rect.width) * 100;
-    const my = ((e.clientY - rect.top) / rect.height) * 100;
-    card.style.setProperty('--mx', `${mx}%`);
-    card.style.setProperty('--my', `${my}%`);
-  });
-
-  document.addEventListener('mouseleave', () => {
-    card.style.transform = 'perspective(1000px) rotateY(-10deg) rotateX(4deg)';
-  });
-}
 
 // Event helpers imported from ./events.ts
 
@@ -263,21 +245,9 @@ function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
   const infoEl = document.createElement('div');
   infoEl.className = 'event-info';
 
-  const titleRowEl = document.createElement('div');
-  titleRowEl.className = 'event-title-row';
-
   const titleEl = document.createElement('h3');
   titleEl.textContent = event.title;
-  titleRowEl.appendChild(titleEl);
-
-  if (isNext) {
-    const badgeEl = document.createElement('span');
-    badgeEl.className = 'next-pill';
-    badgeEl.textContent = 'Next Up';
-    titleRowEl.appendChild(badgeEl);
-  }
-
-  infoEl.appendChild(titleRowEl);
+  infoEl.appendChild(titleEl);
 
   if (event.endDateObj) {
     const rangeEl = document.createElement('span');

@@ -17,33 +17,29 @@ This document defines the visual, structural, and code conventions for **pittimp
 
 | Token | Value | Usage |
 | :--- | :--- | :--- |
-| `--bg-color` | `#020617` (`--c-slate-950`) | Page canvas |
-| `--bg-surface` | `#0f172a` (`--c-slate-900`) | Solid inner cards, date badges, secondary buttons |
-| `--bg-surface-hover` | `#1e293b` (`--c-slate-800`) | Hover state for solid surfaces |
-| `--text-primary` | `#f8fafc` (`--c-slate-50`) | Headings, primary labels, active nav links |
-| `--text-secondary` | `#cbd5e1` (`--c-slate-300`) | Body copy, descriptions, subtitles |
-| `--text-muted` | `#94a3b8` (`--c-slate-400`) | De-emphasized metadata, empty states, icons |
-| `--accent-color` | `#ffb81c` | Primary CTAs, eyebrows, active indicators, links |
-| `--accent-hover` | `#eab308` | Hover state for accent elements |
-| `--accent-alpha` | `rgba(255, 184, 28, 0.14)` | Translucent pill backgrounds (e.g., `.nav-cta`) |
-| `--accent-border` | `rgba(255, 184, 28, 0.3)` | Accent pill/hover borders and logo framing |
-| `--border-color` | `#1e293b` (`--c-slate-800`) | Hairline dividers, secondary button borders, sub-cards |
-| `--glass-bg` | `rgba(30, 41, 59, 0.4)` | `.glass-panel` background |
-| `--glass-border` | `rgba(255, 255, 255, 0.06)` | `.glass-panel` border |
-| `--glass-shadow` | `rgba(0, 0, 0, 0.5)` | Hover elevation shadow |
-| `--nav-bg` | `rgba(15, 23, 42, 0.8)` | Sticky header background |
+| `--bg-color` | `#0e0d0c` (`--c-iron-950`) | Page canvas |
+| `--bg-surface` | `#171513` (`--c-iron-900`) | Event cards, modals, date blocks |
+| `--bg-surface-hover` | `#201d1a` (`--c-iron-850`) | Hover state for solid surfaces |
+| `--bg-inset` | `#11100e` | Secondary buttons, recessed elements |
+| `--text-primary` | `#f5f1ea` (`--c-iron-50`) | Headings, primary labels |
+| `--text-secondary` | `#c8c0b4` (`--c-iron-300`) | Body copy, descriptions, subtitles |
+| `--text-muted` | `#8e8579` (`--c-iron-400`) | De-emphasized metadata, empty states, icons |
+| `--accent-color` | `#ffb81c` | Primary CTAs, navbar stripe, event left bar, links |
+| `--accent-hover` | `#e5a310` | Hover state for accent elements |
+| `--accent-alpha` | `rgba(255, 184, 28, 0.12)` | Subtle accent tint (e.g., `.nav-cta`) |
+| `--accent-border` | `rgba(255, 184, 28, 0.36)` | Accent hover borders |
+| `--border-color` | `#2b2723` (`--c-iron-800`) | Hairline dividers, card borders |
+| `--border-strong` | `#3f3932` (`--c-iron-700`) | Secondary button borders, emblem & card framing |
+| `--nav-bg` | `rgba(14, 13, 12, 0.94)` | Sticky header background |
 
 ---
 
 ## 3. Typography
 
-* **Font Family:** `'Inter', system-ui, -apple-system, sans-serif` (weights `400`–`700`, loaded in [`index.html`](index.html) and [`404.html`](404.html)).
-* **Headings (`h1`–`h6`):** `font-weight: 700`, `letter-spacing: -0.02em`, `color: var(--text-primary)`.
-  * Page `h1`: `clamp(2rem, 4.5vw, 3rem)`, `line-height: 1.2`.
-  * Section `h2`: `clamp(1.35rem, 2.5vw, 1.75rem)`, `line-height: 1.3`.
-* **Body Copy:** `line-height: 1.6`–`1.7`, `color: var(--text-secondary)`. Constrain long prose paragraphs to `max-width: 62ch`.
-* **Eyebrow Labels (`.eyebrow`):** `0.78rem`, `font-weight: 600`, `text-transform: uppercase`, `letter-spacing: 0.08em`, `color: var(--accent-color)`.
-* **Tabular Numerals:** Apply `font-variant-numeric: tabular-nums` to numeric date badges (`.event-date .day`).
+* **Display Font (`--font-display`):** `'Barlow Condensed', system-ui, sans-serif` (weights `700`–`800`, self-hosted via `@fontsource/barlow-condensed`) for uppercase `h1`, `h2`, `.brand-text`, and event date numbers.
+* **Body Font (`--font-family`):** `'IBM Plex Sans', system-ui, -apple-system, sans-serif` (weights `400`–`700`, self-hosted via `@fontsource/ibm-plex-sans`).
+* **Monospace (`--font-mono`):** `'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace` (weights `400`–`500`, self-hosted via `@fontsource/ibm-plex-mono`) for kickers, metadata labels, captions, event months/ranges, and action links.
+* **Tabular Numerals:** Apply `font-variant-numeric: tabular-nums` to numeric date blocks (`.event-date .day`).
 
 ---
 
@@ -73,10 +69,10 @@ This document defines the visual, structural, and code conventions for **pittimp
 * **Brand Assets:**
   * **Logo:** [`public/pitt-imps-emblem.jpg`](public/pitt-imps-emblem.jpg) - Square circular Pitt Imps emblem on a dark slate inner background, framed in CSS with `border-radius: 999px` and `1px solid var(--accent-border)`.
   * **Favicon:** [`public/favicon.svg`](public/favicon.svg) - Scalable SVG Pit Imp silhouette on a `#0f172a` badge with `#ffb81c` ring, paired with `<link rel="alternate icon" type="image/jpeg" href="/pitt-imps-emblem.jpg" />`.
-* **Hero & Event Motifs:**
-  * **Hero Card:** Uses `.corner` gold bracket accents and a soft radial gold halo behind `.hero-logo`.
-  * **Next Event:** Highlight the first upcoming event with `.event-card.is-next` (left gold stripe) and a `.next-pill` badge.
-  * **Discord Invite Modal:** All Discord invite links use `data-discord-invite` to open `#discord-modal`, informing visitors that the link is a temporary invite and they should introduce themselves for a permanent role.
+* **Hero & About Sections:** Sit directly on the bridge-lattice canvas separated by `1px solid var(--border-color)` hairlines rather than stacked bordered cards.
+* **Event Cards (`.glass-panel.event-card`):** Flat matte `--bg-surface` cards (`3px` radius, `1px solid var(--border-color)`), with the first upcoming event highlighted via `.event-card.is-next` (left gold stripe, no `Next Up` pill) and flat inline monospace action links.
+* **Pit Imp Card (`.mtg-card`):** Crisp static card framing without mouse-tracking 3D tilt or foil overlays.
+* **Discord Invite Modal:** All Discord invite links use `data-discord-invite` to open `#discord-modal`, informing visitors that the link is a temporary invite and they should introduce themselves for a permanent role.
 
 ---
 
