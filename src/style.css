@@ -429,65 +429,74 @@ button:focus-visible {
   gap: 0.2rem;
 }
 
-.events-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(300px, 100%), 1fr));
-  gap: 1.25rem;
-}
-
-.event-card {
+.events-board {
   display: flex;
-  align-items: center;
-  gap: 1.25rem;
-  padding: 1.5rem;
-  position: relative;
+  flex-direction: column;
+  border-top: 1px solid var(--border-strong);
+  border-bottom: 1px solid var(--border-strong);
+  background: var(--bg-surface);
 }
 
-.event-card.is-next {
-  box-shadow:
-    inset 3px 0 0 var(--accent-color),
-    inset 0 1px 0 rgba(255, 255, 255, 0.04);
+.event-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 1rem 1.5rem;
+  padding: 1.15rem 1.35rem;
+  border-bottom: 1px solid var(--border-color);
+  transition: background-color 0.15s ease;
+}
+
+.event-row:last-child {
+  border-bottom: none;
+}
+
+@media (hover: hover) {
+  .event-row:hover {
+    background: var(--bg-surface-hover);
+  }
+}
+
+.event-row.is-next {
+  box-shadow: inset 3px 0 0 var(--accent-color);
 }
 
 .event-date {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-color);
-  border-radius: var(--border-radius);
-  padding: 0.75rem 1rem;
-  min-width: 76px;
-  flex-shrink: 0;
+  padding-right: 1rem;
+  border-right: 1px solid var(--border-color);
+  min-width: 0;
 }
 
 .event-date .month {
   font-family: var(--font-mono);
   color: var(--accent-color);
   font-weight: 500;
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
 .event-date .day {
   font-family: var(--font-display);
   color: var(--text-primary);
-  font-size: 1.9rem;
+  font-size: 2rem;
   font-weight: 800;
-  line-height: 1.05;
+  line-height: 1;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
 
 .event-date .day.is-range {
-  font-size: 1.4rem;
+  font-size: 1.5rem;
 }
 
 .event-range {
   font-family: var(--font-mono);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--accent-color);
   letter-spacing: 0.02em;
@@ -498,36 +507,37 @@ button:focus-visible {
 }
 
 .skeleton-box {
-  min-height: 64px;
+  min-height: 48px;
   background: rgba(148, 163, 184, 0.12);
+  border-right: none;
+  border-radius: var(--border-radius);
 }
 
 .skeleton-line {
   height: 14px;
-  border-radius: 6px;
+  border-radius: 3px;
   background: rgba(148, 163, 184, 0.14);
 }
 
 .skeleton-title {
-  width: 62%;
+  width: 55%;
   height: 18px;
 }
 
 .skeleton-meta {
-  width: 45%;
+  width: 38%;
   margin-top: 0.25rem;
 }
 
 .event-info {
   display: flex;
   flex-direction: column;
-  gap: 0.35rem;
+  gap: 0.25rem;
   min-width: 0;
-  flex: 1;
 }
 
 .event-info h3 {
-  font-size: 1.08rem;
+  font-size: 1.06rem;
   color: var(--text-primary);
 }
 
@@ -540,8 +550,8 @@ button:focus-visible {
 }
 
 .event-location svg {
-  width: 15px;
-  height: 15px;
+  width: 14px;
+  height: 14px;
   flex-shrink: 0;
   color: var(--text-muted);
 }
@@ -549,14 +559,15 @@ button:focus-visible {
 .event-actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
   gap: 0.35rem 1rem;
-  margin-top: 0.3rem;
 }
 
 .event-action-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
+  gap: 0.32rem;
   font-family: var(--font-mono);
   font-size: 0.76rem;
   font-weight: 500;
@@ -566,6 +577,7 @@ button:focus-visible {
   border: none;
   padding: 0.2rem 0;
   text-decoration: none;
+  white-space: nowrap;
   transition: color 0.15s ease;
 }
 
@@ -588,8 +600,38 @@ button:focus-visible {
 
 .events-empty {
   text-align: center;
-  padding: 2rem;
+  padding: 2rem 1.25rem;
   color: var(--text-muted);
+}
+
+.premodern-note {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border-color);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.premodern-note h3 {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--accent-color);
+}
+
+.premodern-note p {
+  font-size: 0.92rem;
+  line-height: 1.68;
+  color: var(--text-secondary);
+  max-width: 68ch;
+}
+
+.premodern-note a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* 404 Page */
@@ -750,6 +792,17 @@ button:focus-visible {
 
   .mtg-card {
     width: 210px;
+  }
+
+  .event-row {
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: start;
+    gap: 0.65rem 1rem;
+  }
+
+  .event-actions {
+    grid-column: 2;
+    justify-content: flex-start;
   }
 }
 

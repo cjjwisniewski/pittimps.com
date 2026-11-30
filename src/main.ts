@@ -218,16 +218,15 @@ function createCalendarActionButton(event: ParsedEvent): HTMLButtonElement {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'event-action-link';
-  btn.append(createCalendarIcon(), document.createTextNode('Add to Calendar'));
+  btn.append(createCalendarIcon(), document.createTextNode('.ics'));
+  btn.setAttribute('aria-label', `Download calendar invite for ${event.title}`);
   btn.addEventListener('click', () => downloadEventIcs(event));
   return btn;
 }
 
 function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
-  const cardEl = document.createElement('article');
-  cardEl.className = isNext
-    ? 'glass-panel interactive event-card is-next'
-    : 'glass-panel interactive event-card';
+  const rowEl = document.createElement('article');
+  rowEl.className = isNext ? 'event-row is-next' : 'event-row';
 
   const dateEl = document.createElement('div');
   dateEl.className = 'event-date';
@@ -283,16 +282,14 @@ function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
   }
 
   actionsEl.appendChild(createCalendarActionButton(event));
-  infoEl.appendChild(actionsEl);
 
-  cardEl.append(dateEl, infoEl);
-  return cardEl;
+  rowEl.append(dateEl, infoEl, actionsEl);
+  return rowEl;
 }
 
 function renderEmptyEvents(eventsGrid: HTMLElement): void {
   const emptyEl = document.createElement('div');
-  emptyEl.className = 'glass-panel events-empty';
-  emptyEl.style.gridColumn = '1 / -1';
+  emptyEl.className = 'events-empty';
   const p = document.createElement('p');
   p.textContent = 'No upcoming events scheduled right now - check Discord for ad-hoc meetups.';
   emptyEl.appendChild(p);
