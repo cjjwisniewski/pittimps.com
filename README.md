@@ -22,8 +22,9 @@ To add a new event to the website, open [`public/events.md`](public/events.md) a
 - **Map**: https://maps.google.com/?q=The+Vault
 ```
 
-`Details`, `Time`, `Timezone`, `Link`, and `Map` are optional:
+`Address`, `Details`, `Time`, `Timezone`, `Link`, and `Map` are optional:
 - `Link` and `Map` accept `http://` or `https://` URLs; when provided, the event card renders `Event Info` and `Map` buttons.
+- `.ics` calendar invites derive `LOCATION` from `Address` or the `Map` URL query (falling back to `Location` when neither is available) and include the `Map` URL in `DESCRIPTION`. Use `- **Address**:` if your `Map` link is a short URL (like `maps.app.goo.gl`).
 - You can include a year in `Date` (e.g., `MAR 19, 2027`) or a multi-day range (e.g., `MAR 19-21, 2027`).
 - Start times (e.g., `2:00 PM`) or time ranges (e.g., `2:00 PM - 6:00 PM`) can be placed inside `Details` or on a separate `- **Time**:` line. Single-day events with a parsed time export timed UTC timestamps in `.ics` calendar invites (defaulting to `America/New_York`, or inferred from location/set via `- **Timezone**:`, with a 4-hour default duration when only a start time is provided); multi-day or untimed events export all-day `VALUE=DATE` entries.
 - The parser automatically sorts events chronologically and hides past events once their date has passed.

@@ -11,6 +11,7 @@ export interface GeneratedIcs {
 export interface ParsedEvent {
   title: string;
   location: string;
+  address?: string;
   details?: string;
   month: string;
   day: string;
@@ -108,9 +109,168 @@ export interface EventPostalAddress {
   addressCountry: string;
 }
 
+function normalizeAddressSpaces(value: string): string {
+  return value
+    .replace(/\s+/g, ' ')
+    .replace(/\s*,\s*/g, ', ')
+    .replace(/^[,\s]+|[,\s]+$/g, '')
+    .trim();
+}
+
+function isCoordinateString(value: string): boolean {
+  return /^(?:loc:)?-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/i.test(value.trim());
+}
+
+function insertCommaAfterPrefix(fullText: string, prefixLength: number): string {
+  const rest = fullText.slice(prefixLength);
+  if (rest && !rest.startsWith(',')) {
+    return `${fullText.slice(0, prefixLength)}, ${rest.trimStart()}`;
+  }
+  return fullText;
+}
+
+function combineVenueAndAddress(location: string, address: string): string {
+  const cleanLocation = normalizeAddressSpaces(location);
+  const cleanAddress = normalizeAddressSpaces(address);
+
+  if (!cleanAddress) return cleanLocation;
+  if (!cleanLocation || cleanLocation.toUpperCase() === 'TBA') return cleanAddress;
+
+  const lowerLoc = cleanLocation.toLowerCase();
+  const lowerAddr = cleanAddress.toLowerCase();
+
+  if (
+    cleanLocation.length > cleanAddress.length &&
+    lowerLoc.startsWith(lowerAddr) &&
+    /^[\s,]/.test(cleanLocation.slice(cleanAddress.length))
+  ) {
+    return cleanLocation;
+  }
+
+  if (lowerAddr === lowerLoc) return cleanAddress;
+
+  if (lowerAddr.startsWith(lowerLoc) && /^[\s,]/.test(cleanAddress.slice(cleanLocation.length))) {
+    return insertCommaAfterPrefix(cleanAddress, cleanLocation.length);
+  }
+
+  if (lowerAddr.includes(lowerLoc)) {
+    return cleanAddress;
+  }
+
+  const commaIndex = cleanLocation.indexOf(',');
+  if (commaIndex !== -1) {
+    const venueOnly = cleanLocation.slice(0, commaIndex).trim();
+    const locSuffix = cleanLocation.slice(commaIndex + 1).trim();
+    const lowerVenue = venueOnly.toLowerCase();
+    const lowerSuffix = locSuffix.toLowerCase();
+
+    if (
+      lowerVenue &&
+      lowerAddr.startsWith(lowerVenue) &&
+      /^[\s,]/.test(cleanAddress.slice(venueOnly.length))
+    ) {
+      return insertCommaAfterPrefix(cleanAddress, venueOnly.length);
+    }
+
+    if (lowerVenue && lowerAddr.includes(lowerVenue)) {
+      return cleanAddress;
+    }
+
+    if (lowerSuffix && lowerAddr.includes(lowerSuffix)) {
+      return `${venueOnly}, ${cleanAddress}`;
+    }
+  }
+
+  return `${cleanLocation}, ${cleanAddress}`;
+}
+
+export function extractMapLocationQuery(mapUrl?: string): string | undefined {
+  if (!mapUrl) return undefined;
+
+  try {
+    const parsed = new URL(mapUrl);
+    const appleAddress = normalizeAddressSpaces(
+      (parsed.searchParams.get('address') || '').replace(/\+/g, ' ')
+    );
+    const rawQuery = normalizeAddressSpaces(
+      (parsed.searchParams.get('q') || parsed.searchParams.get('query') || '').replace(/\+/g, ' ')
+    );
+
+    if (appleAddress && !isCoordinateString(appleAddress)) {
+      if (rawQuery && !isCoordinateString(rawQuery)) {
+        return combineVenueAndAddress(rawQuery, appleAddress);
+      }
+      return appleAddress;
+    }
+
+    if (rawQuery && !isCoordinateString(rawQuery)) {
+      return rawQuery;
+    }
+
+    if (parsed.hostname.toLowerCase().includes('google.')) {
+      const placeMatch = parsed.pathname.match(/\/maps\/place\/([^/]+)/i);
+      if (placeMatch) {
+        const decodedPlace = normalizeAddressSpaces(
+          decodeURIComponent(placeMatch[1].replace(/\+/g, ' '))
+        );
+        if (decodedPlace && !isCoordinateString(decodedPlace)) {
+          return decodedPlace;
+        }
+      }
+    }
+  } catch {
+    return undefined;
+  }
+
+  return undefined;
+}
+
+export function resolveEventIcsLocation(
+  event: Pick<ParsedEvent, 'location' | 'address' | 'map'>
+): string {
+  const explicitAddress = event.address?.trim();
+  if (explicitAddress) {
+    return combineVenueAndAddress(event.location, explicitAddress);
+  }
+
+  const mapQuery = extractMapLocationQuery(event.map);
+  if (mapQuery) {
+    return combineVenueAndAddress(event.location, mapQuery);
+  }
+
+  return event.location;
+}
+
+function extractCityStateFromAddressString(text: string): EventPostalAddress | undefined {
+  const commaMatch = text.match(
+    /(?:^|,\s*)([A-Za-z][A-Za-z.\s-]{1,40}),\s*([A-Z]{2})(?:\s+\d{5}(?:-\d{4})?)?(?:\b|$)/
+  );
+  if (commaMatch) {
+    return {
+      addressLocality: commaMatch[1].trim(),
+      addressRegion: commaMatch[2],
+      addressCountry: 'US'
+    };
+  }
+
+  const mapMatch = text.match(
+    /(?:^|[,\s])([A-Za-z][A-Za-z.-]{1,30}),?\s+([A-Z]{2})\s+\d{5}(?:-\d{4})?\b/
+  );
+  if (mapMatch) {
+    return {
+      addressLocality: mapMatch[1].trim(),
+      addressRegion: mapMatch[2],
+      addressCountry: 'US'
+    };
+  }
+
+  return undefined;
+}
+
 export function extractLocationAddress(
   location: string,
-  mapUrl?: string
+  mapUrl?: string,
+  address?: string
 ): EventPostalAddress | undefined {
   // 1. Try explicit "City, ST" inside the location text (e.g. "SoWa Power Station, Boston, MA (Mar 19-21)")
   const locMatch = location.match(/(?:^|,\s*)([A-Za-z][A-Za-z.\s-]{1,40}),\s*([A-Z]{2})(?:\b|$)/);
@@ -122,24 +282,17 @@ export function extractLocationAddress(
     };
   }
 
-  // 2. Fallback: extract "City ST 12345" from the Google Maps query string
-  if (mapUrl) {
-    try {
-      const parsed = new URL(mapUrl);
-      const q = (parsed.searchParams.get('q') || '').replace(/\+/g, ' ');
-      const mapMatch = q.match(
-        /(?:^|[,\s])([A-Za-z][A-Za-z.-]{1,30}),?\s+([A-Z]{2})\s+\d{5}(?:-\d{4})?\b/
-      );
-      if (mapMatch) {
-        return {
-          addressLocality: mapMatch[1].trim(),
-          addressRegion: mapMatch[2],
-          addressCountry: 'US'
-        };
-      }
-    } catch {
-      // ignore malformed map URL
-    }
+  // 2. Try explicit address override if provided
+  if (address) {
+    const addrMatch = extractCityStateFromAddressString(address);
+    if (addrMatch) return addrMatch;
+  }
+
+  // 3. Fallback: extract city/state from the map URL query
+  const mapQuery = extractMapLocationQuery(mapUrl);
+  if (mapQuery) {
+    const mapMatch = extractCityStateFromAddressString(mapQuery);
+    if (mapMatch) return mapMatch;
   }
 
   return undefined;
@@ -243,10 +396,10 @@ function resolveTimeZoneToken(raw?: string): string | undefined {
   return isValidTimeZone(trimmed) ? trimmed : undefined;
 }
 
-function inferTimeZoneFromLocation(location: string, mapUrl?: string): string {
-  const address = extractLocationAddress(location, mapUrl);
-  if (address?.addressRegion && STATE_TIME_ZONES[address.addressRegion]) {
-    return STATE_TIME_ZONES[address.addressRegion];
+function inferTimeZoneFromLocation(location: string, mapUrl?: string, address?: string): string {
+  const resolvedAddress = extractLocationAddress(location, mapUrl, address);
+  if (resolvedAddress?.addressRegion && STATE_TIME_ZONES[resolvedAddress.addressRegion]) {
+    return STATE_TIME_ZONES[resolvedAddress.addressRegion];
   }
   return DEFAULT_TIME_ZONE;
 }
@@ -355,6 +508,7 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
     const lines = section.trim().split(/\r?\n/);
     const title = lines[0].trim();
     let location = 'TBA';
+    let address: string | undefined;
     let rawTime: string | undefined;
     let rawDetails: string | undefined;
     let rawTimeZone: string | undefined;
@@ -381,6 +535,12 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
       if (lowerLine.indexOf('location') !== -1) {
         const rawLoc = line.split(/location/i)[1]?.replace(/^[\s:*]+/, '').trim() || '';
         location = rawLoc.replace(/\*\*/g, '').trim();
+      }
+
+      const addressMatch = line.match(/^[-*]\s*\*{0,2}address\*{0,2}\s*:\s*(.+)$/i);
+      if (addressMatch) {
+        const cleaned = addressMatch[1].replace(/\*\*/g, '').trim();
+        if (cleaned) address = cleaned;
       }
 
       const timeMatch = line.match(/^[-*]\s*\*{0,2}time\*{0,2}\s*:\s*(.+)$/i);
@@ -429,11 +589,12 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
     const resolvedTimeZone =
       resolveTimeZoneToken(rawTimeZone) ??
       resolveTimeZoneToken(parsedTime.timeZoneToken) ??
-      inferTimeZoneFromLocation(location, map);
+      inferTimeZoneFromLocation(location, map, address);
 
     allEvents.push({
       title,
       location,
+      ...(address ? { address } : {}),
       ...(details ? { details } : {}),
       month,
       day,
@@ -626,10 +787,13 @@ export function buildEventIcs(event: ParsedEvent, now: Date = new Date()): Gener
     dtEndLine = `DTEND;VALUE=DATE:${formatIcsDate(endExclusive)}`;
   }
 
+  const icsLocation = resolveEventIcsLocation(event);
+
   const descriptionParts = [
     `Pitt Imps Premodern MTG event at ${event.location}.`,
     ...(event.details ? [event.details] : []),
-    `Details: ${event.link || 'https://pittimps.com/#events'}`
+    `Details: ${event.link || 'https://pittimps.com/#events'}`,
+    ...(event.map ? [`Map: ${event.map.replace(/,/g, '%2C')}`] : [])
   ];
 
   const lines = [
@@ -643,7 +807,7 @@ export function buildEventIcs(event: ParsedEvent, now: Date = new Date()): Gener
     dtStartLine,
     dtEndLine,
     `SUMMARY:${escapeIcsText(event.title)}`,
-    `LOCATION:${escapeIcsText(event.location)}`,
+    `LOCATION:${escapeIcsText(icsLocation)}`,
     `DESCRIPTION:${escapeIcsText(descriptionParts.join(' '))}`,
     `URL:${event.link || 'https://pittimps.com/#events'}`,
     'END:VEVENT',

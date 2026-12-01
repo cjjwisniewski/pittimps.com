@@ -199,7 +199,7 @@ function injectEventStructuredData(events: ParsedEvent[]): void {
   if (events.length === 0) return;
 
   const graph = events.map((event) => {
-    const address = extractLocationAddress(event.location, event.map);
+    const address = extractLocationAddress(event.location, event.map, event.address);
     const { startDate, endDate } = formatEventIsoDates(event);
     return {
       '@type': 'Event',

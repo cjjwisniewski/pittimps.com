@@ -6,10 +6,12 @@ import path from 'node:path';
 import {
   buildEventIcs,
   extractLocationAddress,
+  extractMapLocationQuery,
   filterUpcomingEvents,
   formatEventIsoDates,
   parseEventsMarkdown,
   parseEventTime,
+  resolveEventIcsLocation,
   sanitizeHttpUrl,
   zonedWallClockToUtc
 } from '../src/events.ts';
@@ -89,7 +91,7 @@ test('parseEventsMarkdown parses single dates, multi-day ranges, and expires pas
   );
 });
 
-test('extractLocationAddress infers city/state from location text or Google Maps query', () => {
+test('extractLocationAddress infers city/state from location text, explicit address, or Google Maps query', () => {
   assert.deepEqual(extractLocationAddress('SoWa Power Station, Boston, MA'), {
     addressLocality: 'Boston',
     addressRegion: 'MA',
@@ -106,7 +108,131 @@ test('extractLocationAddress infers city/state from location text or Google Maps
       addressCountry: 'US'
     }
   );
+  assert.deepEqual(
+    extractLocationAddress(
+      'The Vault',
+      'https://maps.google.com/?q=The+Vault,+5274+State+Route+30+Suite+18,+Greensburg,+PA+15601'
+    ),
+    {
+      addressLocality: 'Greensburg',
+      addressRegion: 'PA',
+      addressCountry: 'US'
+    }
+  );
+  assert.deepEqual(
+    extractLocationAddress(
+      'Midtown Venue',
+      'https://maps.google.com/?q=Midtown+Venue,+123+Main+St,+New+York,+NY+10001'
+    ),
+    {
+      addressLocality: 'New York',
+      addressRegion: 'NY',
+      addressCountry: 'US'
+    }
+  );
+  assert.deepEqual(
+    extractLocationAddress(
+      'Secret Spot',
+      'https://maps.app.goo.gl/abc123',
+      '550 Harrison Ave, Boston, MA 02118'
+    ),
+    {
+      addressLocality: 'Boston',
+      addressRegion: 'MA',
+      addressCountry: 'US'
+    }
+  );
   assert.equal(extractLocationAddress('Online Event'), undefined);
+});
+
+test('extractMapLocationQuery parses Google and Apple Maps URLs and skips short links or coordinates', () => {
+  assert.equal(
+    extractMapLocationQuery(
+      'https://maps.google.com/?q=The+Vault,+5274+State+Route+30+Suite+18,+Greensburg,+PA+15601'
+    ),
+    'The Vault, 5274 State Route 30 Suite 18, Greensburg, PA 15601'
+  );
+  assert.equal(
+    extractMapLocationQuery(
+      'https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601'
+    ),
+    'The Vault 5274 State Route 30 Suite 18 Greensburg PA 15601'
+  );
+  assert.equal(
+    extractMapLocationQuery(
+      'https://www.google.com/maps/search/?api=1&query=SoWa+Power+Station,+550+Harrison+Ave,+Boston,+MA+02118'
+    ),
+    'SoWa Power Station, 550 Harrison Ave, Boston, MA 02118'
+  );
+  assert.equal(
+    extractMapLocationQuery(
+      'https://www.google.com/maps/place/David+L.+Lawrence+Convention+Center,+1000+Fort+Duquesne+Blvd,+Pittsburgh,+PA+15222/@40.4457,-79.9963,17z'
+    ),
+    'David L. Lawrence Convention Center, 1000 Fort Duquesne Blvd, Pittsburgh, PA 15222'
+  );
+  assert.equal(
+    extractMapLocationQuery(
+      'https://maps.apple.com/?q=The+Vault&address=5274+State+Route+30+Suite+18,+Greensburg,+PA+15601'
+    ),
+    'The Vault, 5274 State Route 30 Suite 18, Greensburg, PA 15601'
+  );
+  assert.equal(extractMapLocationQuery('https://maps.google.com/?q=40.4406,-79.9959'), undefined);
+  assert.equal(extractMapLocationQuery('https://maps.google.com/?q=loc:40.4406,-79.9959'), undefined);
+  assert.equal(extractMapLocationQuery('https://maps.app.goo.gl/xyz123'), undefined);
+  assert.equal(extractMapLocationQuery(undefined), undefined);
+});
+
+test('resolveEventIcsLocation combines venue and address without duplication and respects Address overrides', () => {
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'The Vault',
+      address: '5274 State Route 30 Suite 18, Greensburg, PA 15601',
+      map: 'https://maps.app.goo.gl/xyz123'
+    }),
+    'The Vault, 5274 State Route 30 Suite 18, Greensburg, PA 15601'
+  );
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'The Vault',
+      map: 'https://maps.google.com/?q=The+Vault,+5274+State+Route+30+Suite+18,+Greensburg,+PA+15601'
+    }),
+    'The Vault, 5274 State Route 30 Suite 18, Greensburg, PA 15601'
+  );
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'The Vault',
+      map: 'https://maps.google.com/?q=The+Vault+5274+State+Route+30+Suite+18+Greensburg+PA+15601'
+    }),
+    'The Vault, 5274 State Route 30 Suite 18 Greensburg PA 15601'
+  );
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'The Vault',
+      map: 'https://maps.google.com/?q=5274+State+Route+30+Suite+18,+Greensburg,+PA+15601'
+    }),
+    'The Vault, 5274 State Route 30 Suite 18, Greensburg, PA 15601'
+  );
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'SoWa Power Station, Boston, MA',
+      map: 'https://maps.google.com/?q=550+Harrison+Ave,+Boston,+MA+02118'
+    }),
+    'SoWa Power Station, 550 Harrison Ave, Boston, MA 02118'
+  );
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'SoWa Power Station, Boston, MA',
+      map: 'https://maps.google.com/?q=SoWa+Power+Station'
+    }),
+    'SoWa Power Station, Boston, MA'
+  );
+  assert.equal(
+    resolveEventIcsLocation({
+      location: 'The Vault',
+      map: 'https://maps.app.goo.gl/xyz123'
+    }),
+    'The Vault'
+  );
 });
 
 test('filterUpcomingEvents drops past events, sorts ascending, and limits to maxEvents', () => {
@@ -179,20 +305,31 @@ test('parseEventTime extracts single times, ranges, meridiem inference, and igno
   assert.deepEqual(parseEventTime('$20 · Playtest card friendly'), {});
 });
 
-test('parseEventsMarkdown handles separate Time, Details, and Timezone fields', () => {
+test('parseEventsMarkdown handles separate Time, Details, Address, and Timezone fields', () => {
   const sample = `
 ## Monthly Meetup
 - **Date**: JUL 10, 2027
 - **Location**: Game Masters
+- **Address**: 123 Main St, Chicago, IL 60601
 - **Time**: 12:00 PM - 4:30 PM
 - **Details**: $10 · Casual pods
 - **Timezone**: America/Chicago
+
+## Inferred Address Timezone
+- **Date**: JUL 17, 2027
+- **Location**: Windy City Games
+- **Address**: 456 Elm St, Chicago, IL 60602
+- **Time**: 1:00 PM
 `;
-  const [event] = parseEventsMarkdown(sample, new Date('2027-01-01T12:00:00Z'));
+  const [event, inferred] = parseEventsMarkdown(sample, new Date('2027-01-01T12:00:00Z'));
+  assert.equal(event.address, '123 Main St, Chicago, IL 60601');
   assert.equal(event.details, '12:00 PM - 4:30 PM · $10 · Casual pods');
   assert.deepEqual(event.startTime, { hour: 12, minute: 0 });
   assert.deepEqual(event.endTime, { hour: 16, minute: 30 });
   assert.equal(event.timeZone, 'America/Chicago');
+
+  assert.equal(inferred.address, '456 Elm St, Chicago, IL 60602');
+  assert.equal(inferred.timeZone, 'America/Chicago');
 });
 
 test('zonedWallClockToUtc handles EST and EDT transitions accurately', () => {
@@ -242,7 +379,9 @@ test('buildEventIcs emits timed UTC timestamps for timed events and VALUE=DATE f
   assert.equal(winterIcs.filename, 'winter-vault-20261205.ics');
   assert.match(winterIcs.content, /^DTSTART:20261205T190000Z\r$/m);
   assert.match(winterIcs.content, /^DTEND:20261205T230000Z\r$/m);
+  assert.match(winterIcs.content, /^LOCATION:The Vault\r$/m);
   assert.match(winterIcs.content, /2:00 PM · \$20 · Playtest card friendly/);
+  assert.doesNotMatch(winterIcs.content, /Map:/);
 
   const summerIcs = buildEventIcs(summer, now);
   assert.match(summerIcs.content, /^DTSTART:20270710T160000Z\r$/m);
@@ -270,21 +409,49 @@ test('buildEventIcs emits timed UTC timestamps for timed events and VALUE=DATE f
   });
 });
 
-test('committed public/events.md generates timed UTC ICS for Vault events and all-day ICS for DuressFest', () => {
+test('committed public/events.md generates timed UTC ICS for Vault events and full map locations', () => {
   const md = fs.readFileSync(path.join(repoRoot, 'public/events.md'), 'utf8');
   const parsed = parseEventsMarkdown(md, new Date('2026-01-01T12:00:00Z'));
+
+  const eternal = parsed.find((e) => e.title.includes('Eternal Weekend'));
+  assert.ok(eternal, 'Expected Eternal Weekend event');
+  const eternalIcs = buildEventIcs(eternal, new Date('2026-11-30T12:00:00Z'));
+  assert.match(
+    eternalIcs.content,
+    /^LOCATION:David L\. Lawrence Convention Center\\, 1000 Fort Duquesne Blvd\\, Pittsburgh\\, PA 15222\r$/m
+  );
+  assert.match(
+    eternalIcs.content,
+    /Map: https:\/\/maps\.google\.com\/\?q=David\+L\.\+Lawrence\+Convention\+Center%2C\+1000\+Fort\+Duquesne\+Blvd%2C\+Pittsburgh%2C\+PA\+15222\r$/m
+  );
 
   const decVault = parsed.find((e) => e.location === 'The Vault' && e.month === 'DEC' && e.day === '5');
   assert.ok(decVault, 'Expected DEC 5 Vault event');
   const decVaultIcs = buildEventIcs(decVault, new Date('2026-11-30T12:00:00Z'));
   assert.match(decVaultIcs.content, /^DTSTART:20261205T190000Z\r$/m);
   assert.match(decVaultIcs.content, /^DTEND:20261205T230000Z\r$/m);
+  assert.match(
+    decVaultIcs.content,
+    /^LOCATION:The Vault\\, 5274 State Route 30 Suite 18\\, Greensburg\\, PA 15601\r$/m
+  );
+  assert.match(
+    decVaultIcs.content,
+    /Map: https:\/\/maps\.google\.com\/\?q=The\+Vault%2C\+5274\+State\+Route\+30\+Suite\+18%2C\+Greensburg%2C\+PA\+15601\r$/m
+  );
 
   const duress = parsed.find((e) => e.title.includes('DuressFest'));
   assert.ok(duress, 'Expected DuressFest event');
   const duressIcs = buildEventIcs(duress, new Date('2026-11-30T12:00:00Z'));
   assert.match(duressIcs.content, /^DTSTART;VALUE=DATE:20270319\r$/m);
   assert.match(duressIcs.content, /^DTEND;VALUE=DATE:20270322\r$/m);
+  assert.match(
+    duressIcs.content,
+    /^LOCATION:SoWa Power Station\\, 550 Harrison Ave\\, Boston\\, MA 02118\r$/m
+  );
+  assert.match(
+    duressIcs.content,
+    /Map: https:\/\/maps\.google\.com\/\?q=SoWa\+Power\+Station%2C\+550\+Harrison\+Ave%2C\+Boston%2C\+MA\+02118\r$/m
+  );
 });
 
 test('index.html and 404.html use permanent Discord invite without temporary modal', () => {
