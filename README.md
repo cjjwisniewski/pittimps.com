@@ -17,11 +17,16 @@ To add a new event to the website, open [`public/events.md`](public/events.md) a
 ## Premodern Tournament
 - **Date**: MAR 15
 - **Location**: The Vault
+- **Details**: 2:00 PM · $20 · Playtest card friendly
 - **Link**: https://example.com/event-details
 - **Map**: https://maps.google.com/?q=The+Vault
 ```
 
-`Link` and `Map` are optional (`http://` or `https://` URLs); when provided, the event card renders `Event Info` and `Map` buttons. You can also include a year in the date (e.g., `MAR 19, 2027`). The parser automatically sorts events chronologically and hides past events once their date has passed.
+`Details`, `Time`, `Timezone`, `Link`, and `Map` are optional:
+- `Link` and `Map` accept `http://` or `https://` URLs; when provided, the event card renders `Event Info` and `Map` buttons.
+- You can include a year in `Date` (e.g., `MAR 19, 2027`) or a multi-day range (e.g., `MAR 19-21, 2027`).
+- Start times (e.g., `2:00 PM`) or time ranges (e.g., `2:00 PM - 6:00 PM`) can be placed inside `Details` or on a separate `- **Time**:` line. Single-day events with a parsed time export timed UTC timestamps in `.ics` calendar invites (defaulting to `America/New_York`, or inferred from location/set via `- **Timezone**:`, with a 4-hour default duration when only a start time is provided); multi-day or untimed events export all-day `VALUE=DATE` entries.
+- The parser automatically sorts events chronologically and hides past events once their date has passed.
 
 ## Design & Style Conventions
 See [STYLE_GUIDE.md](STYLE_GUIDE.md) for color tokens, typography, layout spacing, and component patterns.

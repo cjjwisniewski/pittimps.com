@@ -8,8 +8,10 @@ import '@fontsource/ibm-plex-mono/400.css';
 import '@fontsource/ibm-plex-mono/500.css';
 import './style.css';
 import {
+  buildEventIcs,
   extractLocationAddress,
   filterUpcomingEvents,
+  formatEventIsoDates,
   parseEventsMarkdown,
   type ParsedEvent
 } from './events.ts';
@@ -19,72 +21,6 @@ const yearEl = document.getElementById('footer-year');
 if (yearEl) {
   yearEl.textContent = String(new Date().getFullYear());
 }
-
-// Discord temporary invite modal
-const discordModal = document.getElementById('discord-modal');
-const discordCloseBtn = document.getElementById('discord-modal-close');
-const discordCancelBtn = document.getElementById('discord-modal-cancel');
-const discordContinueLink = document.getElementById('discord-modal-continue');
-let lastFocusedTrigger: HTMLElement | null = null;
-
-function openDiscordModal(trigger: HTMLElement): void {
-  if (!discordModal) return;
-  lastFocusedTrigger = trigger;
-  discordModal.hidden = false;
-  document.body.style.overflow = 'hidden';
-  discordContinueLink?.focus();
-}
-
-function closeDiscordModal(): void {
-  if (!discordModal || discordModal.hidden) return;
-  discordModal.hidden = true;
-  document.body.style.overflow = '';
-  lastFocusedTrigger?.focus();
-  lastFocusedTrigger = null;
-}
-
-document.querySelectorAll<HTMLAnchorElement>('[data-discord-invite]').forEach((link) => {
-  link.addEventListener('click', (e) => {
-    if (!discordModal) return;
-    e.preventDefault();
-    openDiscordModal(link);
-  });
-});
-
-discordCloseBtn?.addEventListener('click', closeDiscordModal);
-discordCancelBtn?.addEventListener('click', closeDiscordModal);
-discordContinueLink?.addEventListener('click', closeDiscordModal);
-
-discordModal?.addEventListener('click', (e) => {
-  if (e.target === discordModal) {
-    closeDiscordModal();
-  }
-});
-
-document.addEventListener('keydown', (e) => {
-  if (!discordModal || discordModal.hidden) return;
-  if (e.key === 'Escape') {
-    closeDiscordModal();
-    return;
-  }
-  if (e.key === 'Tab') {
-    const focusables = Array.from(
-      discordModal.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])'
-      )
-    );
-    if (focusables.length === 0) return;
-    const first = focusables[0];
-    const last = focusables[focusables.length - 1];
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
-  }
-});
 
 // Event helpers imported from ./events.ts
 
@@ -155,59 +91,13 @@ function createCalendarIcon(): SVGSVGElement {
   ]);
 }
 
-function escapeIcsText(value: string): string {
-  return value
-    .replace(/\\/g, '\\\\')
-    .replace(/;/g, '\\;')
-    .replace(/,/g, '\\,')
-    .replace(/\r?\n/g, '\\n');
-}
-
-function formatIcsDate(date: Date): string {
-  const y = date.getFullYear();
-  const m = String(date.getMonth() + 1).padStart(2, '0');
-  const d = String(date.getDate()).padStart(2, '0');
-  return `${y}${m}${d}`;
-}
-
 function downloadEventIcs(event: ParsedEvent): void {
-  const start = new Date(event.dateObj.getFullYear(), event.dateObj.getMonth(), event.dateObj.getDate());
-  const endBase = event.endDateObj
-    ? new Date(event.endDateObj.getFullYear(), event.endDateObj.getMonth(), event.endDateObj.getDate())
-    : start;
-  const end = new Date(endBase);
-  end.setDate(end.getDate() + 1);
-
-  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  const slug =
-    event.title
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '-')
-      .replace(/^-|-$/g, '') || 'pitt-imps-event';
-
-  const lines = [
-    'BEGIN:VCALENDAR',
-    'VERSION:2.0',
-    'PRODID:-//Pitt Imps//Pittsburgh Premodern MTG//EN',
-    'CALSCALE:GREGORIAN',
-    'BEGIN:VEVENT',
-    `UID:${formatIcsDate(start)}-${slug}@pittimps.com`,
-    `DTSTAMP:${stamp}`,
-    `DTSTART;VALUE=DATE:${formatIcsDate(start)}`,
-    `DTEND;VALUE=DATE:${formatIcsDate(end)}`,
-    `SUMMARY:${escapeIcsText(event.title)}`,
-    `LOCATION:${escapeIcsText(event.location)}`,
-    `DESCRIPTION:${escapeIcsText(`Pitt Imps Premodern MTG event at ${event.location}. Details: ${event.link || 'https://pittimps.com/#events'}`)}`,
-    `URL:${event.link || 'https://pittimps.com/#events'}`,
-    'END:VEVENT',
-    'END:VCALENDAR',
-  ];
-
-  const blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/calendar;charset=utf-8' });
+  const { filename, content } = buildEventIcs(event);
+  const blob = new Blob([content], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `${slug}-${formatIcsDate(start)}.ics`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
@@ -310,13 +200,12 @@ function injectEventStructuredData(events: ParsedEvent[]): void {
 
   const graph = events.map((event) => {
     const address = extractLocationAddress(event.location, event.map);
+    const { startDate, endDate } = formatEventIsoDates(event);
     return {
       '@type': 'Event',
       name: event.title,
-      startDate: formatIcsDate(event.dateObj).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3'),
-      ...(event.endDateObj
-        ? { endDate: formatIcsDate(event.endDateObj).replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3') }
-        : {}),
+      startDate,
+      ...(endDate ? { endDate } : {}),
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
       eventStatus: 'https://schema.org/EventScheduled',
       location: {

@@ -7,7 +7,7 @@ This document defines the visual, structural, and code conventions for **pittimp
 ## 1. Visual Identity & Aesthetic
 
 * **Theme:** Warm charcoal & iron-black canvas (`#0e0d0c`) with the `160px x 80px` Pittsburgh tied-arch bridge lattice in `body::before`, paired with flat solid matte surfaces (`#171513`), crisp `1px` iron borders (`#2b2723`), a `3px` Pittsburgh Gold (`#ffb81c`) top stripe on the navbar, and bold uppercase display headings. No frosted glassmorphism or ambient glow blobs.
-* **Stacking Context:** `body::before` sits at `z-index: 0`, while `main` and `.site-footer` sit at `z-index: 1` (leaving `.navbar` at `z-index: 100` and `#discord-modal` at `z-index: 200`).
+* **Stacking Context:** `body::before` sits at `z-index: 0`, while `main` and `.site-footer` sit at `z-index: 1` (leaving `.navbar` at `z-index: 100`).
 * **Tone:** Clean, restrained, modern. Avoid heavy multi-color gradients, neon clutter, or gratuitous animations.
 * **Tokens First:** Always reference the CSS custom properties defined in [`src/style.css`](src/style.css) rather than hardcoding hex or `rgba(...)` colors.
 
@@ -18,7 +18,7 @@ This document defines the visual, structural, and code conventions for **pittimp
 | Token | Value | Usage |
 | :--- | :--- | :--- |
 | `--bg-color` | `#0e0d0c` (`--c-iron-950`) | Page canvas |
-| `--bg-surface` | `#171513` (`--c-iron-900`) | Event cards, modals, date blocks |
+| `--bg-surface` | `#171513` (`--c-iron-900`) | Event cards, date blocks |
 | `--bg-surface-hover` | `#201d1a` (`--c-iron-850`) | Hover state for solid surfaces |
 | `--bg-inset` | `#11100e` | Secondary buttons, recessed elements |
 | `--text-primary` | `#f5f1ea` (`--c-iron-50`) | Headings, primary labels |
@@ -51,7 +51,7 @@ This document defines the visual, structural, and code conventions for **pittimp
 * **Border Radius:** `var(--border-radius)` (`8px`) for `.glass-panel`, `.highlight-box`, `.btn`, and `.nav-cta`; `12px` for the MTG card frame; `999px` for circular logo emblems.
 * **Breakpoints:**
   * `max-width: 768px` - Collapses two-column `.about-panel` to single column and resets `.mtg-card` 3D tilt.
-  * `max-width: 640px` - Mobile padding adjustments, `44px` minimum touch targets on nav/footer/modal links, stacked full-width hero and modal CTAs.
+  * `max-width: 640px` - Mobile padding adjustments, `44px` minimum touch targets on nav and footer links, stacked full-width hero CTAs.
   * `max-width: 400px` - Compacts `.nav-cta` to icon-only and scales `.brand-text` so the navbar fits narrow screens without wrapping.
 * **Hover & Motion Guards:**
   * Wrap hover lift/scale transforms in `@media (hover: hover)` so touch devices do not get stuck in hover states.
@@ -72,7 +72,7 @@ This document defines the visual, structural, and code conventions for **pittimp
 * **Hero & About Sections:** Sit directly on the bridge-lattice canvas separated by `1px solid var(--border-color)` hairlines rather than stacked bordered cards.
 * **Event Cards (`.glass-panel.event-card`):** Flat matte `--bg-surface` cards (`3px` radius, `1px solid var(--border-color)`), with the first upcoming event highlighted via `.event-card.is-next` (left gold stripe, no `Next Up` pill) and flat inline monospace action links.
 * **Pit Imp Card (`.mtg-card`):** Crisp static card framing without mouse-tracking 3D tilt or foil overlays.
-* **Discord Invite Modal:** All Discord invite links use `data-discord-invite` to open `#discord-modal`, informing visitors that the link is a temporary invite and they should introduce themselves for a permanent role.
+* **Discord Links:** All Discord invite links point directly to the permanent invite (`https://discord.gg/natU8VB4Am`) in a new tab (`target="_blank" rel="noopener noreferrer"`).
 
 ---
 

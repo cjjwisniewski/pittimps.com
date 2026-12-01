@@ -4,10 +4,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+  buildEventIcs,
   extractLocationAddress,
   filterUpcomingEvents,
+  formatEventIsoDates,
   parseEventsMarkdown,
-  sanitizeHttpUrl
+  parseEventTime,
+  sanitizeHttpUrl,
+  zonedWallClockToUtc
 } from '../src/events.ts';
 
 const repoRoot = process.cwd();
@@ -150,4 +154,145 @@ test('vite.config.ts builds both index.html and 404.html entries', () => {
   const viteConfig = fs.readFileSync(path.join(repoRoot, 'vite.config.ts'), 'utf8');
   assert.match(viteConfig, /index\.html/);
   assert.match(viteConfig, /404\.html/);
+});
+
+test('parseEventTime extracts single times, ranges, meridiem inference, and ignores prices', () => {
+  assert.deepEqual(parseEventTime('2:00 PM · $20 · Playtest card friendly'), {
+    startTime: { hour: 14, minute: 0 }
+  });
+  assert.deepEqual(parseEventTime('12:00 PM'), {
+    startTime: { hour: 12, minute: 0 }
+  });
+  assert.deepEqual(parseEventTime('2:00 PM - 5:30 PM'), {
+    startTime: { hour: 14, minute: 0 },
+    endTime: { hour: 17, minute: 30 }
+  });
+  assert.deepEqual(parseEventTime('10-2 PM ET'), {
+    startTime: { hour: 10, minute: 0 },
+    endTime: { hour: 14, minute: 0 },
+    timeZoneToken: 'ET'
+  });
+  assert.deepEqual(parseEventTime('14:00 - 18:00'), {
+    startTime: { hour: 14, minute: 0 },
+    endTime: { hour: 18, minute: 0 }
+  });
+  assert.deepEqual(parseEventTime('$20 · Playtest card friendly'), {});
+});
+
+test('parseEventsMarkdown handles separate Time, Details, and Timezone fields', () => {
+  const sample = `
+## Monthly Meetup
+- **Date**: JUL 10, 2027
+- **Location**: Game Masters
+- **Time**: 12:00 PM - 4:30 PM
+- **Details**: $10 · Casual pods
+- **Timezone**: America/Chicago
+`;
+  const [event] = parseEventsMarkdown(sample, new Date('2027-01-01T12:00:00Z'));
+  assert.equal(event.details, '12:00 PM - 4:30 PM · $10 · Casual pods');
+  assert.deepEqual(event.startTime, { hour: 12, minute: 0 });
+  assert.deepEqual(event.endTime, { hour: 16, minute: 30 });
+  assert.equal(event.timeZone, 'America/Chicago');
+});
+
+test('zonedWallClockToUtc handles EST and EDT transitions accurately', () => {
+  assert.equal(
+    zonedWallClockToUtc(2026, 12, 5, 14, 0, 'America/New_York').toISOString(),
+    '2026-12-05T19:00:00.000Z'
+  );
+  assert.equal(
+    zonedWallClockToUtc(2027, 7, 10, 12, 0, 'America/New_York').toISOString(),
+    '2027-07-10T16:00:00.000Z'
+  );
+});
+
+test('buildEventIcs emits timed UTC timestamps for timed events and VALUE=DATE for untimed/multi-day events', () => {
+  const now = new Date('2026-11-30T12:00:00Z');
+  const markdown = `
+## Winter Vault
+- **Date**: DEC 5, 2026
+- **Location**: The Vault
+- **Details**: 2:00 PM · $20 · Playtest card friendly
+
+## Summer Meetup
+- **Date**: JUL 10, 2027
+- **Location**: Pittsburgh, PA
+- **Details**: 12:00 PM · Free
+
+## Timed Range
+- **Date**: DEC 5, 2026
+- **Location**: The Vault
+- **Details**: 2:00 PM - 5:30 PM · $20
+
+## Multi-Day Fest
+- **Date**: MAR 19-21, 2027
+- **Location**: SoWa Power Station, Boston, MA
+
+## Untimed Single Day
+- **Date**: APR 3, 2027
+- **Location**: Pittsburgh, PA
+`;
+
+  const [winter, summer, range, multiDay, untimed] = parseEventsMarkdown(
+    markdown,
+    new Date('2026-01-01T12:00:00Z')
+  );
+
+  const winterIcs = buildEventIcs(winter, now);
+  assert.equal(winterIcs.filename, 'winter-vault-20261205.ics');
+  assert.match(winterIcs.content, /^DTSTART:20261205T190000Z\r$/m);
+  assert.match(winterIcs.content, /^DTEND:20261205T230000Z\r$/m);
+  assert.match(winterIcs.content, /2:00 PM · \$20 · Playtest card friendly/);
+
+  const summerIcs = buildEventIcs(summer, now);
+  assert.match(summerIcs.content, /^DTSTART:20270710T160000Z\r$/m);
+  assert.match(summerIcs.content, /^DTEND:20270710T200000Z\r$/m);
+
+  const rangeIcs = buildEventIcs(range, now);
+  assert.match(rangeIcs.content, /^DTSTART:20261205T190000Z\r$/m);
+  assert.match(rangeIcs.content, /^DTEND:20261205T223000Z\r$/m);
+
+  const multiDayIcs = buildEventIcs(multiDay, now);
+  assert.match(multiDayIcs.content, /^DTSTART;VALUE=DATE:20270319\r$/m);
+  assert.match(multiDayIcs.content, /^DTEND;VALUE=DATE:20270322\r$/m);
+
+  const untimedIcs = buildEventIcs(untimed, now);
+  assert.match(untimedIcs.content, /^DTSTART;VALUE=DATE:20270403\r$/m);
+  assert.match(untimedIcs.content, /^DTEND;VALUE=DATE:20270404\r$/m);
+
+  assert.deepEqual(formatEventIsoDates(winter), {
+    startDate: '2026-12-05T19:00:00Z',
+    endDate: '2026-12-05T23:00:00Z'
+  });
+  assert.deepEqual(formatEventIsoDates(multiDay), {
+    startDate: '2027-03-19',
+    endDate: '2027-03-21'
+  });
+});
+
+test('committed public/events.md generates timed UTC ICS for Vault events and all-day ICS for DuressFest', () => {
+  const md = fs.readFileSync(path.join(repoRoot, 'public/events.md'), 'utf8');
+  const parsed = parseEventsMarkdown(md, new Date('2026-01-01T12:00:00Z'));
+
+  const decVault = parsed.find((e) => e.location === 'The Vault' && e.month === 'DEC' && e.day === '5');
+  assert.ok(decVault, 'Expected DEC 5 Vault event');
+  const decVaultIcs = buildEventIcs(decVault, new Date('2026-11-30T12:00:00Z'));
+  assert.match(decVaultIcs.content, /^DTSTART:20261205T190000Z\r$/m);
+  assert.match(decVaultIcs.content, /^DTEND:20261205T230000Z\r$/m);
+
+  const duress = parsed.find((e) => e.title.includes('DuressFest'));
+  assert.ok(duress, 'Expected DuressFest event');
+  const duressIcs = buildEventIcs(duress, new Date('2026-11-30T12:00:00Z'));
+  assert.match(duressIcs.content, /^DTSTART;VALUE=DATE:20270319\r$/m);
+  assert.match(duressIcs.content, /^DTEND;VALUE=DATE:20270322\r$/m);
+});
+
+test('index.html and 404.html use permanent Discord invite without temporary modal', () => {
+  for (const file of ['index.html', '404.html']) {
+    const html = fs.readFileSync(path.join(repoRoot, file), 'utf8');
+    assert.match(html, /https:\/\/discord\.gg\/natU8VB4Am/);
+    assert.doesNotMatch(html, /UmKWGpaXjZ/);
+    assert.doesNotMatch(html, /discord-modal/);
+    assert.doesNotMatch(html, /data-discord-invite/);
+  }
 });
