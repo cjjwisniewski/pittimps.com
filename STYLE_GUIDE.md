@@ -6,7 +6,8 @@ This document defines the visual, structural, and code conventions for **pittimp
 
 ## 1. Visual Identity & Aesthetic
 
-* **Theme:** Solid warm charcoal & iron-black canvas (`#0e0d0c`), flat matte surfaces (`#171513`), crisp `1px` iron borders (`#2b2723` / `#3f3932`), a `3px` Pittsburgh Gold (`#ffb81c`) top stripe on the navbar, and bold uppercase display headings. No frosted glassmorphism, ambient glow blobs, 3D hover tilts, or repeating SVG background wallpaper.
+* **Theme:** Warm charcoal & iron-black canvas (`#0e0d0c`) with the `160px x 80px` Pittsburgh tied-arch bridge lattice in `body::before` (keep this intact—it's part of the site's core Pittsburgh identity), paired with flat solid matte surfaces (`#171513`), crisp `1px` iron borders (`#2b2723` / `#3f3932`), a `3px` Pittsburgh Gold (`#ffb81c`) top stripe on the navbar, and bold uppercase display headings. No frosted glassmorphism, ambient glow blobs, or 3D hover tilts.
+* **Stacking Context:** `body::before` sits at `z-index: 0`, while `main` and `.site-footer` sit at `z-index: 1` (leaving `.navbar` at `z-index: 100`).
 * **Tone:** Plain, direct, and grounded in local Pittsburgh Premodern MTG culture. Avoid generic SaaS landing-page scaffolding (kicker + slogan stacks, 3-column spec strips, skeleton loaders for static content) and LLM copywriting clichés.
 * **Tokens First:** Always reference the CSS custom properties defined in [`src/style.css`](src/style.css) rather than hardcoding hex or `rgba(...)` colors.
 
@@ -66,7 +67,7 @@ This document defines the visual, structural, and code conventions for **pittimp
   * **Logo:** [`public/pitt-imps-emblem.webp`](public/pitt-imps-emblem.webp) (`pitt-imps-emblem-sm.webp` in navbar).
   * **Favicon:** [`public/favicon.svg`](public/favicon.svg) - Scalable SVG Pit Imp silhouette on `#0e0d0c` with `#ffb81c` ring and `#c8372d` fill.
 * **Hero & About Sections:** Unboxed sections separated by `1px solid var(--border-color)` bottom hairlines.
-* **Community Photos (`.community-grid`):** 3-column grid of `4 / 3` framed `.community-figure` cards with `2px solid var(--accent-color)` top border and monospace captions.
+* **Community Photos (`.community-grid`):** 3-column grid of framed `.community-figure` cards (`height: auto; aspect-ratio: 4 / 3; object-fit: cover;` on `img`) with `2px solid var(--accent-color)` top border and uniform monospace captions.
 * **Events Board (`.events-board`):** Flat matte `--bg-surface` rows (`1px solid var(--border-strong)` top/bottom), with the next upcoming event highlighted via `.event-row.is-next` (left gold bar) and flat inline monospace action links (`Event Info`, `Map`, `.ics`). Pre-rendered at build time in [`vite.config.ts`](vite.config.ts) from [`public/events.md`](public/events.md) and refreshed client-side in [`src/main.ts`](src/main.ts).
 * **Pit Imp Card (`.mtg-card`):** Static card framing without 3D tilt or foil overlays.
 * **Discord Links:** All Discord invite links point directly to `https://discord.gg/natU8VB4Am` in a new tab (`target="_blank" rel="noopener noreferrer"`).
