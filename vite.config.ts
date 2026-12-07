@@ -83,6 +83,10 @@ function buildEventsJsonLd(events: ParsedEvent[]): string {
         return {
             '@type': 'Event',
             name: event.title,
+            description: event.details
+                ? `${event.title} at ${event.location} (${event.details})`
+                : `${event.title} at ${event.location}`,
+            image: 'https://pittimps.com/og-card.png',
             startDate,
             ...(endDate ? { endDate } : {}),
             eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
@@ -120,6 +124,16 @@ function prerenderEventsPlugin(): Plugin {
                 out = out.replace('</head>', `    ${jsonLd}\n</head>`);
             }
             return out;
+        },
+        closeBundle() {
+            const distSitemap = resolve(__dirname, 'dist/sitemap.xml');
+            if (!fs.existsSync(distSitemap)) return;
+            const today = new Date().toISOString().slice(0, 10);
+            const xml = fs.readFileSync(distSitemap, 'utf8').replace(
+                /<lastmod>[^<]+<\/lastmod>/,
+                `<lastmod>${today}</lastmod>`
+            );
+            fs.writeFileSync(distSitemap, xml, 'utf8');
         },
     };
 }

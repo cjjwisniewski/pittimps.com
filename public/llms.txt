@@ -1,0 +1,15 @@
+# Pitt Imps
+
+> Pittsburgh's Premodern Magic: the Gathering community. Monthly meetups, local tournaments, and an active Discord server.
+
+## Overview
+- **Location:** Pittsburgh, PA (and Greensburg, PA for monthly tournaments)
+- **Format:** Premodern (4th Edition through Scourge, 1995–2003), following [premodernmagic.com](https://premodernmagic.com/)
+- **Tournaments:** Monthly events at The Vault (5274 State Route 30 Suite 18, Greensburg, PA 15601) — playtest-card friendly
+- **Casual Play:** Ad-hoc meetups around Pittsburgh with spare decks available to borrow
+- **Discord:** https://discord.gg/natU8VB4Am
+
+## Site Resources
+- [Home](https://pittimps.com/): Community overview, photos, and upcoming event schedule
+- [Upcoming Events Feed (Markdown)](https://pittimps.com/events.md): Machine- and human-readable schedule with dates, venues, entry fees, and map links
+- [Sitemap](https://pittimps.com/sitemap.xml): XML sitemap

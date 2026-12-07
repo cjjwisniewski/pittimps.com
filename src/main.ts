@@ -204,6 +204,10 @@ function injectEventStructuredData(events: ParsedEvent[]): void {
     return {
       '@type': 'Event',
       name: event.title,
+      description: event.details
+        ? `${event.title} at ${event.location} (${event.details})`
+        : `${event.title} at ${event.location}`,
+      image: 'https://pittimps.com/og-card.png',
       startDate,
       ...(endDate ? { endDate } : {}),
       eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
