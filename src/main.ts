@@ -251,19 +251,18 @@ async function loadEvents(): Promise<void> {
 
     if (eventsToDisplay.length === 0) {
       renderEmptyEvents(eventsGrid);
-      eventsGrid.setAttribute('aria-busy', 'false');
       return;
     }
 
     eventsGrid.replaceChildren(
       ...eventsToDisplay.map((event, index) => renderEventCard(event, index === 0))
     );
-    eventsGrid.setAttribute('aria-busy', 'false');
     injectEventStructuredData(eventsToDisplay);
   } catch (error) {
     console.error('Error loading events:', error);
-    renderEmptyEvents(eventsGrid);
-    eventsGrid.setAttribute('aria-busy', 'false');
+    if (eventsGrid.children.length === 0) {
+      renderEmptyEvents(eventsGrid);
+    }
   }
 }
 

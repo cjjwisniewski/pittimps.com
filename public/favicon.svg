@@ -1,10 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64">
-  <!-- Outer dark slate badge with Pittsburgh Gold ring -->
-  <circle cx="32" cy="32" r="29" fill="#0f172a" stroke="#ffb81c" stroke-width="4" />
+  <!-- Outer warm iron badge with Pittsburgh Gold ring -->
+  <circle cx="32" cy="32" r="29" fill="#0e0d0c" stroke="#ffb81c" stroke-width="4" />
   <!-- Centered stylized Pit Imp head (swept-back crest, wide grin, four eyes) -->
   <path
     d="M15 41 C14 33 18 25 25 21 C31 17 39 14 50 15 C45 21 43 26 44 31 C48 34 48 40 44 44 C39 49 30 50 23 48 C18 46 16 44 15 41 Z"
-    fill="#d3202a"
+    fill="#c8372d"
     stroke="#ffb81c"
     stroke-width="1.5"
     stroke-linejoin="round"
@@ -12,7 +12,7 @@
   <!-- Wide toothy grin -->
   <path
     d="M21 35 L44 34 C43 39.5 38 42.5 32 42.5 C26 42.5 22 39.5 21 35 Z"
-    fill="#0f172a"
+    fill="#0e0d0c"
   />
   <path
     d="M23 36 L26.5 39.5 L30 36 L33.5 39.5 L37 36 L40.5 39.5 L43 35.5"

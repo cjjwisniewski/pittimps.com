@@ -83,7 +83,6 @@
                     </div>
                     <div class="hero-main">
                         <div class="hero-copy">
-                            <p class="hero-kicker">Pittsburgh Premodern MTG</p>
                             <h1>Pitt Imps</h1>
                             <p class="hero-subtitle">Classic Magic for the Modern Yinzer.</p>
                         </div>
@@ -105,26 +104,11 @@
                 <div class="about-panel">
                     <div class="about-body">
                         <h2>Who Are the Imps?</h2>
-                        <p>The Pitt Imps are a Pittsburgh-based Premodern format Magic: the Gathering crew. We have an
-                            organized monthly meetup, ad-hoc events, and an active Discord server.</p>
-                        <p>Originally known as &ldquo;The Lords of the Pitt&rdquo;, we caught a ton of flack for that
-                            one online due to a similarly named Chicago-based crew, and now we&rsquo;re here. Impish.
-                            Efficient. Ready to spend BB each turn. Lord of the Pit hasn&rsquo;t been registered in an
-                            Old School tournament in like 10 years, but who&rsquo;s keeping track?</p>
-                        <dl class="meta-strip">
-                            <div class="meta-item">
-                                <dt>Format</dt>
-                                <dd>Premodern (4th Ed.&ndash;Scourge)</dd>
-                            </div>
-                            <div class="meta-item">
-                                <dt>Cadence</dt>
-                                <dd>Monthly &amp; Ad-Hoc</dd>
-                            </div>
-                            <div class="meta-item">
-                                <dt>Location</dt>
-                                <dd>Pittsburgh, PA</dd>
-                            </div>
-                        </dl>
+                        <p>We&rsquo;re a Pittsburgh Premodern Magic: the Gathering crew running a monthly meetup,
+                            local tournaments, and ad-hoc games through our Discord.</p>
+                        <p>Originally called &ldquo;The Lords of the Pitt,&rdquo; we caught enough flack online over a
+                            similarly named Chicago crew that we rebranded. Pit Imp is cheaper anyway: just BB a turn,
+                            and nobody&rsquo;s registered Lord of the Pit in an Old School event in a decade.</p>
                     </div>
                     <div class="about-visual">
                         <div class="mtg-card" role="img" aria-label="Pit Imp Magic: the Gathering card"
@@ -135,22 +119,52 @@
             </div>
         </section>
 
-        <section class="community-section" aria-label="Community Snapshot">
+        <section class="community-section" aria-label="Community Photos">
             <div class="container">
-                <figure class="community-figure">
-                    <img
-                        src="/community-lobstercon.jpg"
-                        alt="Local Pitt Imps player @HeyGlisten listening deadpan to a bad beats story at LobsterCon '25"
-                        width="960"
-                        height="720"
-                        loading="lazy"
-                        decoding="async"
-                    />
-                    <figcaption class="community-caption">
-                        <span class="community-tag">LOBSTERCON &rsquo;25</span>
-                        <span>Local player <strong>@HeyGlisten</strong> being thrilled by a bad beats story at LobsterCon.</span>
-                    </figcaption>
-                </figure>
+                <div class="community-grid">
+                    <figure class="community-figure">
+                        <img
+                            src="/community-lobstercon.jpg"
+                            alt="Local Pitt Imps player @HeyGlisten listening deadpan to a bad beats story at LobsterCon '25"
+                            width="960"
+                            height="720"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <figcaption class="community-caption">
+                            <span class="community-tag">LOBSTERCON &rsquo;25</span>
+                            <span><strong>@HeyGlisten</strong> being thrilled by a bad beats story at LobsterCon.</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="community-figure">
+                        <img
+                            src="/community-everdr3d.jpg"
+                            alt="Pitt Imps player @everdr3d playing Enchantress across the table"
+                            width="2048"
+                            height="1535"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <figcaption class="community-caption">
+                            <span class="community-tag">LOCAL PLAY</span>
+                            <span><strong>@everdr3d</strong> showing his opponent an enchanting time.</span>
+                        </figcaption>
+                    </figure>
+                    <figure class="community-figure">
+                        <img
+                            src="/community-local-tournament.png"
+                            alt="Pitt Imps members playing Premodern at Table 1 of a local tournament"
+                            width="1536"
+                            height="1152"
+                            loading="lazy"
+                            decoding="async"
+                        />
+                        <figcaption class="community-caption">
+                            <span class="community-tag">TOURNAMENT</span>
+                            <span>Group members battling at a local Premodern tournament.</span>
+                        </figcaption>
+                    </figure>
+                </div>
             </div>
         </section>
 
@@ -161,31 +175,16 @@
                         <h2>Upcoming Events</h2>
                     </div>
                 </div>
-                <div class="events-board" id="events-grid" aria-live="polite" aria-busy="true">
-                    <article class="event-row event-skeleton" aria-hidden="true">
-                        <div class="event-date skeleton-box"></div>
-                        <div class="event-info">
-                            <div class="skeleton-line skeleton-title"></div>
-                            <div class="skeleton-line skeleton-meta"></div>
-                        </div>
-                    </article>
-                    <article class="event-row event-skeleton" aria-hidden="true">
-                        <div class="event-date skeleton-box"></div>
-                        <div class="event-info">
-                            <div class="skeleton-line skeleton-title"></div>
-                            <div class="skeleton-line skeleton-meta"></div>
-                        </div>
-                    </article>
-                </div>
+                <div class="events-board" id="events-grid"><!--EVENTS_HTML--></div>
 
                 <div class="premodern-note">
                     <h3>New to Premodern?</h3>
                     <p>
                         Premodern is a community-run format covering sets from 4th Edition (1995) through Scourge
-                        (2003) &mdash; full rules and banned list live at
+                        (2003), with full rules and the banned list at
                         <a href="https://premodernmagic.com/" target="_blank" rel="noopener noreferrer">premodernmagic.com</a>.
-                        Local tournaments at The Vault in Greensburg are playtest-card friendly, and we always have
-                        spare decks to lend out for casual meetups around Pittsburgh.
+                        Local tournaments at The Vault in Greensburg are playtest-card friendly, and we keep
+                        spare decks on hand for casual meetups around Pittsburgh.
                     </p>
                 </div>
             </div>
