@@ -139,17 +139,17 @@ function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
   infoEl.appendChild(titleEl);
 
   if (event.endDateObj) {
-    const rangeEl = document.createElement('span');
-    rangeEl.className = 'event-range';
-    const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const sameMonth =
       event.dateObj.getFullYear() === event.endDateObj.getFullYear() &&
       event.dateObj.getMonth() === event.endDateObj.getMonth();
-    const endFmt = sameMonth
-      ? String(event.endDateObj.getDate())
-      : event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    rangeEl.textContent = `${startFmt}–${endFmt}, ${event.endDateObj.getFullYear()}`;
-    infoEl.appendChild(rangeEl);
+    if (!sameMonth) {
+      const rangeEl = document.createElement('span');
+      rangeEl.className = 'event-range';
+      const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      const endFmt = event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+      rangeEl.textContent = `${startFmt}–${endFmt}, ${event.endDateObj.getFullYear()}`;
+      infoEl.appendChild(rangeEl);
+    }
   }
 
   const locEl = document.createElement('span');

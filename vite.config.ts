@@ -20,13 +20,12 @@ function escapeHtml(value: string): string {
 
 function formatEventRangeLabel(event: ParsedEvent): string | undefined {
     if (!event.endDateObj) return undefined;
-    const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     const sameMonth =
         event.dateObj.getFullYear() === event.endDateObj.getFullYear() &&
         event.dateObj.getMonth() === event.endDateObj.getMonth();
-    const endFmt = sameMonth
-        ? String(event.endDateObj.getDate())
-        : event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    if (sameMonth) return undefined;
+    const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const endFmt = event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
     return `${startFmt}–${endFmt}, ${event.endDateObj.getFullYear()}`;
 }
 

@@ -399,17 +399,6 @@ button:focus-visible {
   font-weight: 600;
 }
 
-.community-tag {
-  display: inline-block;
-  padding: 0.14rem 0.45rem;
-  font-size: 0.68rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--accent-color);
-  background: var(--accent-alpha);
-  border: 1px solid var(--accent-border);
-}
-
 /* Events Section */
 .section-header-row {
   display: flex;
@@ -603,7 +592,6 @@ button:focus-visible {
   font-size: 0.92rem;
   line-height: 1.68;
   color: var(--text-secondary);
-  max-width: 68ch;
 }
 
 .premodern-note a {

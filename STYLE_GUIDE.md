@@ -26,7 +26,7 @@ This document defines the visual, structural, and code conventions for **pittimp
 | `--text-muted` | `#8e8579` (`--c-iron-400`) | De-emphasized metadata, empty states, icons |
 | `--accent-color` | `#ffb81c` | Primary CTAs, navbar stripe, event left bar, links |
 | `--accent-hover` | `#e5a310` | Hover state for accent elements |
-| `--accent-alpha` | `rgba(255, 184, 28, 0.12)` | Subtle accent tint (e.g., `.community-tag`) |
+| `--accent-alpha` | `rgba(255, 184, 28, 0.12)` | Subtle accent tint |
 | `--accent-border` | `rgba(255, 184, 28, 0.36)` | Accent borders |
 | `--imp-red` | `#c8372d` | Pit Imp red accent (used in favicon) |
 | `--border-color` | `#2b2723` (`--c-iron-800`) | Hairline dividers, card borders |
