@@ -12,6 +12,7 @@ This repository contains the static Vite + TypeScript website for **`https://pit
 - **Events (`public/events.md`, `vite.config.ts`, & `src/main.ts`)**: Upcoming events are pre-rendered into `index.html` at build time from `public/events.md` (alongside JSON-LD structured data) and refreshed client-side in `src/main.ts` using safe DOM construction.
 - **UI & Style Guide**: Follow `STYLE_GUIDE.md` (warm iron `#0e0d0c` + Pittsburgh Gold `#ffb81c`, CSS custom properties in `src/style.css`).
 - **Verification & CI-Only Tests**: `npm run check` (`tsc --noEmit`) and `npm run test` (`scripts/run-tests.mjs`) run as pre-deploy gates in GitHub Actions. Automated tests enforce `GITHUB_ACTIONS === 'true'` and are designed for CI-only execution (do not run unit tests locally).
+- **Local Runtime Environment**: `node` and `npm` are not installed locally on the host. Whenever `node` or `npm` commands are required, execute them inside a container (e.g., `docker run --rm -v "$PWD:/work" -w /work node:22-slim ...`).
 
 ## 3. Privacy & GDPR Compliance
 - **Self-Host Fonts & Assets**: Do not load fonts, icons, stylesheets, or scripts from third-party CDNs (e.g., `fonts.googleapis.com`, `fonts.gstatic.com`, `cdnjs.cloudflare.com`, `unpkg.com`, `jsdelivr.net`). Keep `Barlow Condensed`, `IBM Plex Sans`, and `IBM Plex Mono` self-hosted via `@fontsource/*` and use inline SVGs so visitor IP addresses are never leaked to third parties.
