@@ -305,7 +305,7 @@ function parseDateRange(
   const normalized = dateString.replace(/[–—]/g, '-').trim();
   const explicitYearMatch = normalized.match(/\b(\d{4})\b/);
   const year = explicitYearMatch ? Number.parseInt(explicitYearMatch[1], 10) : currentYear;
-  const withoutYear = normalized.replace(/,?\s*\b\d{4}\b/, '').trim();
+  const withoutYear = normalized.replace(/,?\s*\b\d{4}\b/g, '').trim();
 
   // Case 1: Cross-month range e.g. "OCT 29-NOV 1" or "OCT 29 - NOV 1"
   const crossMonth = withoutYear.match(/^([A-Za-z]+)\s+(\d{1,2})\s*-\s*([A-Za-z]+)\s+(\d{1,2})$/);
@@ -499,7 +499,8 @@ export function parseEventTime(text: string): {
 }
 
 export function parseEventsMarkdown(text: string, referenceDate: Date = new Date()): ParsedEvent[] {
-  const sections = text.split('##').filter((s) => s.trim().length > 0);
+  const parts = text.split(/^##\s+/m);
+  const sections = parts.slice(1).filter((s) => s.trim().length > 0);
   const allEvents: ParsedEvent[] = [];
 
   const currentYear = referenceDate.getFullYear();
@@ -520,11 +521,9 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
     let endDateObj: Date | undefined;
 
     lines.slice(1).forEach((line) => {
-      const lowerLine = line.toLowerCase();
-
-      if (lowerLine.indexOf('date') !== -1) {
-        const rawDate = line.split(/date/i)[1]?.replace(/^[\s:*]+/, '').trim() || '';
-        const dateString = rawDate.replace(/\*\*/g, '').trim();
+      const dateMatch = line.match(/^[-*]\s*\*{0,2}date\*{0,2}\s*:\s*(.+)$/i);
+      if (dateMatch) {
+        const dateString = dateMatch[1].replace(/\*\*/g, '').trim();
         const parsed = parseDateRange(dateString, currentYear);
         dateObj = parsed.dateObj;
         endDateObj = parsed.endDateObj;
@@ -532,9 +531,9 @@ export function parseEventsMarkdown(text: string, referenceDate: Date = new Date
         day = parsed.day;
       }
 
-      if (lowerLine.indexOf('location') !== -1) {
-        const rawLoc = line.split(/location/i)[1]?.replace(/^[\s:*]+/, '').trim() || '';
-        location = rawLoc.replace(/\*\*/g, '').trim();
+      const locationMatch = line.match(/^[-*]\s*\*{0,2}location\*{0,2}\s*:\s*(.+)$/i);
+      if (locationMatch) {
+        location = locationMatch[1].replace(/\*\*/g, '').trim();
       }
 
       const addressMatch = line.match(/^[-*]\s*\*{0,2}address\*{0,2}\s*:\s*(.+)$/i);
@@ -816,8 +815,49 @@ export function buildEventIcs(event: ParsedEvent, now: Date = new Date()): Gener
 
   return {
     filename: `${slug}-${formatIcsDate(start)}.ics`,
-    content: lines.join('\r\n') + '\r\n'
+    content: lines.map((line) => foldIcsLine(line)).join('\r\n') + '\r\n'
   };
+}
+
+function foldIcsLine(line: string, maxOctets = 75): string {
+  const encoder = new TextEncoder();
+  if (encoder.encode(line).byteLength <= maxOctets) {
+    return line;
+  }
+
+  const folded: string[] = [];
+  let current = '';
+  let currentBytes = 0;
+
+  for (const ch of line) {
+    const chBytes = encoder.encode(ch).byteLength;
+    const limit = folded.length === 0 ? maxOctets : maxOctets - 1;
+    if (currentBytes + chBytes > limit && current.length > 0) {
+      folded.push(current);
+      current = ch;
+      currentBytes = chBytes;
+    } else {
+      current += ch;
+      currentBytes += chBytes;
+    }
+  }
+  if (current.length > 0) {
+    folded.push(current);
+  }
+  return folded.join('\r\n ');
+}
+
+function getPittsburghTodayMidnight(referenceDate: Date): Date {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric'
+  }).formatToParts(referenceDate);
+  const year = Number(parts.find((p) => p.type === 'year')?.value ?? referenceDate.getFullYear());
+  const month = Number(parts.find((p) => p.type === 'month')?.value ?? referenceDate.getMonth() + 1) - 1;
+  const day = Number(parts.find((p) => p.type === 'day')?.value ?? referenceDate.getDate());
+  return new Date(year, month, day);
 }
 
 export function filterUpcomingEvents(
@@ -825,8 +865,7 @@ export function filterUpcomingEvents(
   referenceDate: Date = new Date(),
   maxEvents = 4
 ): ParsedEvent[] {
-  const today = new Date(referenceDate);
-  today.setHours(0, 0, 0, 0);
+  const today = getPittsburghTodayMidnight(referenceDate);
 
   return events
     .filter((event) => (event.endDateObj ?? event.dateObj) >= today)

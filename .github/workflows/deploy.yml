@@ -7,10 +7,16 @@ on:
   pull_request:
     branches:
       - main
+  schedule:
+    # Daily rebuild (~12:15 AM EST / 1:15 AM EDT) so pre-rendered events & JSON-LD expire cleanly
+    - cron: '15 5 * * *'
 
 permissions:
-  id-token: write
   contents: read
+
+concurrency:
+  group: pittimps-web-deploy
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -22,7 +28,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
           cache: 'npm'
 
       - name: Install Dependencies
@@ -36,8 +42,11 @@ jobs:
 
   build-and-deploy:
     needs: test
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' || github.event_name == 'schedule'
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
     steps:
       - name: Checkout Source Code
         uses: actions/checkout@v4
@@ -45,7 +54,8 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
+          cache: 'npm'
 
       - name: Install Dependencies
         run: npm ci
@@ -60,20 +70,14 @@ jobs:
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
-      - name: Sync Files to Azure Storage
+      - name: Upload Files to Azure Storage
         uses: azure/CLI@v2
         with:
           azcliversion: latest
           inlineScript: |
-            # Sync dist/ to $web and prune stale hashed assets from prior deployments
-            az storage blob sync \
-              --container '$web' \
-              --account-name pittimpscom \
-              --source ./dist \
-              --auth-mode login \
-              --delete-destination true
+            set -euo pipefail
 
-            # Immutable content-hashed Vite bundles (JS, CSS, WOFF2): 1 year cache
+            # 1. Immutable content-hashed Vite bundles (JS, CSS, WOFF2) first
             az storage blob upload-batch \
               --destination '$web' \
               --destination-path 'assets' \
@@ -83,17 +87,22 @@ jobs:
               --overwrite \
               --content-cache-control "public, max-age=31536000, immutable"
 
-            # HTML pages: revalidate at browser, short edge TTL
-            az storage blob upload-batch \
-              --destination '$web' \
-              --account-name pittimpscom \
-              --source ./dist \
-              --pattern "*.html" \
-              --auth-mode login \
-              --overwrite \
-              --content-cache-control "public, max-age=0, s-maxage=300, must-revalidate"
+            # 2. Static root media, icons, sitemap, robots, security.txt (excluding dist/assets)
+            for ext in webp jpg png svg ico xml txt; do
+              find ./dist -type f -name "*.$ext" -not -path "./dist/assets/*" | while IFS= read -r file; do
+                rel="${file#./dist/}"
+                az storage blob upload \
+                  --container-name '$web' \
+                  --account-name pittimpscom \
+                  --name "$rel" \
+                  --file "$file" \
+                  --auth-mode login \
+                  --overwrite \
+                  --content-cache-control "public, max-age=86400"
+              done
+            done
 
-            # Dynamic events markdown: short TTL so schedule updates propagate quickly
+            # 3. Dynamic events markdown: short TTL so schedule updates propagate quickly
             az storage blob upload-batch \
               --destination '$web' \
               --account-name pittimpscom \
@@ -103,14 +112,12 @@ jobs:
               --overwrite \
               --content-cache-control "public, max-age=60, s-maxage=300, must-revalidate"
 
-            # Static media, icons, sitemap, robots, security.txt
-            for ext in webp jpg png svg ico xml txt; do
-              az storage blob upload-batch \
-                --destination '$web' \
-                --account-name pittimpscom \
-                --source ./dist \
-                --pattern "*.$ext" \
-                --auth-mode login \
-                --overwrite \
-                --content-cache-control "public, max-age=86400"
-            done
+            # 4. HTML pages last: revalidate at browser, short edge TTL
+            az storage blob upload-batch \
+              --destination '$web' \
+              --account-name pittimpscom \
+              --source ./dist \
+              --pattern "*.html" \
+              --auth-mode login \
+              --overwrite \
+              --content-cache-control "public, max-age=0, s-maxage=300, must-revalidate"

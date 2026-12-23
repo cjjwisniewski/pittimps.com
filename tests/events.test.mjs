@@ -265,6 +265,25 @@ test('filterUpcomingEvents drops past events, sorts ascending, and limits to max
   );
 });
 
+test('parseEventsMarkdown ignores date/location substrings inside other fields', () => {
+  const ref = new Date('2026-11-18T12:00:00Z');
+  const markdown = `
+# Events
+## Test Event
+- **Date**: DEC 19, 2026
+- **Location**: The Vault
+- **Details**: Updated start time for new location in Strip District
+- **Link**: https://example.com/update
+`;
+  const parsed = parseEventsMarkdown(markdown, ref);
+  assert.equal(parsed.length, 1);
+  assert.equal(parsed[0].title, 'Test Event');
+  assert.equal(parsed[0].month, 'DEC');
+  assert.equal(parsed[0].day, '19');
+  assert.equal(parsed[0].location, 'The Vault');
+  assert.equal(parsed[0].link, 'https://example.com/update');
+});
+
 test('committed public/events.md parses cleanly without missing locations or invalid URLs', () => {
   const md = fs.readFileSync(path.join(repoRoot, 'public/events.md'), 'utf8');
   const parsed = parseEventsMarkdown(md, new Date('2026-01-01T12:00:00Z'));
