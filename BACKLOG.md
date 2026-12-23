@@ -2,9 +2,13 @@
 
 ## Open
 
+### Set Explicit `image/webp` Content-Type on Azure Storage Uploads
+- **Issue:** Live verification showed `https://pittimps.com/community-local-tournament.webp` returning `content-type: application/octet-stream` because `az storage blob upload` on Ubuntu does not reliably infer MIME type for `.webp`.
+- **Next:** Pass `--content-type image/webp` for `.webp` (and explicit MIME types for `.svg`, `.ico`, `.xml`, `.txt`) in `.github/workflows/deploy.yml`.
+
 ### Expand Pittsburgh Premodern Community Photo Strip
-- **Status:** Initial community photo added (`public/community-lobstercon.jpg` — `@HeyGlisten` at LobsterCon '25).
-- **Next:** Add additional candid photos from local Pittsburgh Premodern meetups / tournaments at The Vault as they're taken (e.g., a 2-up or 3-up framed strip).
+- **Status:** 3-photo framed strip live (`community-lobstercon.webp`, `community-everdr3d.webp`, `community-local-tournament.webp`).
+- **Next:** Keep rotating/adding candid photos from local Pittsburgh Premodern meetups / tournaments as they're taken (convert to resized WebP before committing).
 
 ### Investigate Automatic Local Premodern Events via Wizards Event API
 - **Goal:** Automatically discover and list local Pittsburgh-area Premodern (and/or Legacy) Magic: The Gathering events on `pittimps.com` instead of relying solely on manual edits to `public/events.md`.
