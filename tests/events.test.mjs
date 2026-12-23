@@ -394,13 +394,22 @@ test('buildEventIcs emits timed UTC timestamps for timed events and VALUE=DATE f
     new Date('2026-01-01T12:00:00Z')
   );
 
+  const unfoldIcs = (ics) => ics.replace(/\r\n /g, '');
+  const assertFolded = (ics) => {
+    for (const line of ics.split('\r\n')) {
+      assert.ok(Buffer.byteLength(line, 'utf8') <= 75, `ICS line exceeds 75 octets: ${line}`);
+    }
+  };
+
   const winterIcs = buildEventIcs(winter, now);
+  assertFolded(winterIcs.content);
+  const winterUnfolded = unfoldIcs(winterIcs.content);
   assert.equal(winterIcs.filename, 'winter-vault-20261205.ics');
-  assert.match(winterIcs.content, /^DTSTART:20261205T190000Z\r$/m);
-  assert.match(winterIcs.content, /^DTEND:20261205T230000Z\r$/m);
-  assert.match(winterIcs.content, /^LOCATION:The Vault\r$/m);
-  assert.match(winterIcs.content, /2:00 PM · \$20 · Playtest card friendly/);
-  assert.doesNotMatch(winterIcs.content, /Map:/);
+  assert.match(winterUnfolded, /^DTSTART:20261205T190000Z\r?$/m);
+  assert.match(winterUnfolded, /^DTEND:20261205T230000Z\r?$/m);
+  assert.match(winterUnfolded, /^LOCATION:The Vault\r?$/m);
+  assert.match(winterUnfolded, /2:00 PM · \$20 · Playtest card friendly/);
+  assert.doesNotMatch(winterUnfolded, /Map:/);
 
   const summerIcs = buildEventIcs(summer, now);
   assert.match(summerIcs.content, /^DTSTART:20270710T160000Z\r$/m);
@@ -431,45 +440,49 @@ test('buildEventIcs emits timed UTC timestamps for timed events and VALUE=DATE f
 test('committed public/events.md generates timed UTC ICS for Vault events and full map locations', () => {
   const md = fs.readFileSync(path.join(repoRoot, 'public/events.md'), 'utf8');
   const parsed = parseEventsMarkdown(md, new Date('2026-01-01T12:00:00Z'));
+  const unfoldIcs = (ics) => ics.replace(/\r\n /g, '');
 
   const eternal = parsed.find((e) => e.title.includes('Eternal Weekend'));
   assert.ok(eternal, 'Expected Eternal Weekend event');
   const eternalIcs = buildEventIcs(eternal, new Date('2026-11-30T12:00:00Z'));
+  const eternalUnfolded = unfoldIcs(eternalIcs.content);
   assert.match(
-    eternalIcs.content,
-    /^LOCATION:David L\. Lawrence Convention Center\\, 1000 Fort Duquesne Blvd\\, Pittsburgh\\, PA 15222\r$/m
+    eternalUnfolded,
+    /^LOCATION:David L\. Lawrence Convention Center\\, 1000 Fort Duquesne Blvd\\, Pittsburgh\\, PA 15222\r?$/m
   );
   assert.match(
-    eternalIcs.content,
-    /Map: https:\/\/maps\.google\.com\/\?q=David\+L\.\+Lawrence\+Convention\+Center%2C\+1000\+Fort\+Duquesne\+Blvd%2C\+Pittsburgh%2C\+PA\+15222\r$/m
+    eternalUnfolded,
+    /Map: https:\/\/maps\.google\.com\/\?q=David\+L\.\+Lawrence\+Convention\+Center%2C\+1000\+Fort\+Duquesne\+Blvd%2C\+Pittsburgh%2C\+PA\+15222\r?$/m
   );
 
   const decVault = parsed.find((e) => e.location === 'The Vault' && e.month === 'DEC' && e.day === '5');
   assert.ok(decVault, 'Expected DEC 5 Vault event');
   const decVaultIcs = buildEventIcs(decVault, new Date('2026-11-30T12:00:00Z'));
-  assert.match(decVaultIcs.content, /^DTSTART:20261205T190000Z\r$/m);
-  assert.match(decVaultIcs.content, /^DTEND:20261205T230000Z\r$/m);
+  const decVaultUnfolded = unfoldIcs(decVaultIcs.content);
+  assert.match(decVaultUnfolded, /^DTSTART:20261205T190000Z\r?$/m);
+  assert.match(decVaultUnfolded, /^DTEND:20261205T230000Z\r?$/m);
   assert.match(
-    decVaultIcs.content,
-    /^LOCATION:The Vault\\, 5274 State Route 30 Suite 18\\, Greensburg\\, PA 15601\r$/m
+    decVaultUnfolded,
+    /^LOCATION:The Vault\\, 5274 State Route 30 Suite 18\\, Greensburg\\, PA 15601\r?$/m
   );
   assert.match(
-    decVaultIcs.content,
-    /Map: https:\/\/maps\.google\.com\/\?q=The\+Vault%2C\+5274\+State\+Route\+30\+Suite\+18%2C\+Greensburg%2C\+PA\+15601\r$/m
+    decVaultUnfolded,
+    /Map: https:\/\/maps\.google\.com\/\?q=The\+Vault%2C\+5274\+State\+Route\+30\+Suite\+18%2C\+Greensburg%2C\+PA\+15601\r?$/m
   );
 
   const duress = parsed.find((e) => e.title.includes('DuressFest'));
   assert.ok(duress, 'Expected DuressFest event');
   const duressIcs = buildEventIcs(duress, new Date('2026-11-30T12:00:00Z'));
-  assert.match(duressIcs.content, /^DTSTART;VALUE=DATE:20270319\r$/m);
-  assert.match(duressIcs.content, /^DTEND;VALUE=DATE:20270322\r$/m);
+  const duressUnfolded = unfoldIcs(duressIcs.content);
+  assert.match(duressUnfolded, /^DTSTART;VALUE=DATE:20270319\r?$/m);
+  assert.match(duressUnfolded, /^DTEND;VALUE=DATE:20270322\r?$/m);
   assert.match(
-    duressIcs.content,
-    /^LOCATION:SoWa Power Station\\, 550 Harrison Ave\\, Boston\\, MA 02118\r$/m
+    duressUnfolded,
+    /^LOCATION:SoWa Power Station\\, 550 Harrison Ave\\, Boston\\, MA 02118\r?$/m
   );
   assert.match(
-    duressIcs.content,
-    /Map: https:\/\/maps\.google\.com\/\?q=SoWa\+Power\+Station%2C\+550\+Harrison\+Ave%2C\+Boston%2C\+MA\+02118\r$/m
+    duressUnfolded,
+    /Map: https:\/\/maps\.google\.com\/\?q=SoWa\+Power\+Station%2C\+550\+Harrison\+Ave%2C\+Boston%2C\+MA\+02118\r?$/m
   );
 });
 
