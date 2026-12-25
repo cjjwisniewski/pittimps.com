@@ -2,13 +2,18 @@
 
 ## Open
 
-### Set Explicit `image/webp` Content-Type on Azure Storage Uploads
-- **Issue:** Live verification showed `https://pittimps.com/community-local-tournament.webp` returning `content-type: application/octet-stream` because `az storage blob upload` on Ubuntu does not reliably infer MIME type for `.webp`.
-- **Next:** Pass `--content-type image/webp` for `.webp` (and explicit MIME types for `.svg`, `.ico`, `.xml`, `.txt`) in `.github/workflows/deploy.yml`.
-
 ### Expand Pittsburgh Premodern Community Photo Strip
 - **Status:** 3-photo framed strip live (`community-lobstercon.webp`, `community-everdr3d.webp`, `community-local-tournament.webp`).
 - **Next:** Keep rotating/adding candid photos from local Pittsburgh Premodern meetups / tournaments as they're taken (convert to resized WebP before committing).
+
+### Add `@types/node` to Typecheck `vite.config.ts`
+- **Next:** Add `@types/node` devDependency and a `tsconfig.node.json` project reference so `npm run check` also typechecks `vite.config.ts`.
+
+### Compress Static PNG Assets
+- **Next:** Optimize `public/apple-touch-icon.png` (63 KB for 180x180) and `public/og-card.png` (155 KB for 1200x630) with lossless/quantized PNG compression.
+
+### Verify The Vault 2027 Event Link
+- **Note:** Current Vault tournament entries link to `https://vaultgamestore.com/blogs/news/2026-quarter-2-special-events-2`; verify whether a newer 2027 events URL has been published.
 
 ### Investigate Automatic Local Premodern Events via Wizards Event API
 - **Goal:** Automatically discover and list local Pittsburgh-area Premodern (and/or Legacy) Magic: The Gathering events on `pittimps.com` instead of relying solely on manual edits to `public/events.md`.
@@ -35,3 +40,8 @@
   - Verify whether Premodern has a dedicated `tag=` in the Wizards API or if events must be matched by `title` / `description` keywords (e.g., `premodern`) across `tag=magic:_the_gathering` (or `tag=legacy` / `casual`) results.
   - Check response schema, rate limits, auth/header requirements (if any), and how store IDs map to store names/addresses.
   - Design deduplication/merge logic so manually curated events in `public/events.md` are preserved alongside auto-discovered Wizards events.
+
+## Done
+- [x] **Set explicit `Content-Type` headers & prune orphaned blobs in `.github/workflows/deploy.yml`**: replaced `azure/CLI@v2` wrapper with native `az` CLI, mapped explicit MIME types (including `image/webp`, `font/woff2`, `font/woff`, `text/calendar`, and UTF-8 charsets), shortened cache TTL for `sitemap.xml` and `llms.txt`, and pruned orphaned non-`assets/*` blobs.
+- [x] **Fix pre-rendered `.ics` links, Safari blob revocation, and shared event helpers**: emitted static `dist/events/*.ics` files at build time, deferred `URL.revokeObjectURL`, replaced `Date.parse` with explicit month lookup, added `<time datetime>`, unique `.ics` `aria-label`s, enriched JSON-LD `PostalAddress`, and updated `sitemap.xml` `<lastmod>` from git history.
+- [x] **Add `src/vite-env.d.ts`, PR build verification, and SHA-pinned GitHub Actions**.

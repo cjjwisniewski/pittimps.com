@@ -298,6 +298,46 @@ export function extractLocationAddress(
   return undefined;
 }
 
+const MONTH_INDEX: Record<string, number> = {
+  jan: 0,
+  january: 0,
+  feb: 1,
+  february: 1,
+  mar: 2,
+  march: 2,
+  apr: 3,
+  april: 3,
+  may: 4,
+  jun: 5,
+  june: 5,
+  jul: 6,
+  july: 6,
+  aug: 7,
+  august: 7,
+  sep: 8,
+  sept: 8,
+  september: 8,
+  oct: 9,
+  october: 9,
+  nov: 10,
+  november: 10,
+  dec: 11,
+  december: 11
+};
+
+function parseMonthDayYear(monthName: string, dayStr: string, year: number): Date {
+  const monthIdx = MONTH_INDEX[monthName.trim().toLowerCase()];
+  const day = Number.parseInt(dayStr, 10);
+  if (monthIdx === undefined || Number.isNaN(day) || day < 1 || day > 31) {
+    return new Date(0);
+  }
+  const d = new Date(year, monthIdx, day);
+  if (d.getFullYear() !== year || d.getMonth() !== monthIdx || d.getDate() !== day) {
+    return new Date(0);
+  }
+  return d;
+}
+
 function parseDateRange(
   dateString: string,
   currentYear: number
@@ -311,13 +351,12 @@ function parseDateRange(
   const crossMonth = withoutYear.match(/^([A-Za-z]+)\s+(\d{1,2})\s*-\s*([A-Za-z]+)\s+(\d{1,2})$/);
   if (crossMonth) {
     const [, startMon, startDay, endMon, endDay] = crossMonth;
-    const startTs = Date.parse(`${startMon} ${startDay}, ${year}`);
-    const endTs = Date.parse(`${endMon} ${endDay}, ${year}`);
-    const dateObj = !isNaN(startTs) ? new Date(startTs) : new Date(0);
-    let endDateObj = !isNaN(endTs) ? new Date(endTs) : undefined;
-    if (endDateObj && !isNaN(startTs) && endDateObj < dateObj) {
+    const dateObj = parseMonthDayYear(startMon, startDay, year);
+    const parsedEnd = parseMonthDayYear(endMon, endDay, year);
+    let endDateObj = parsedEnd.getTime() !== 0 ? parsedEnd : undefined;
+    if (endDateObj && dateObj.getTime() !== 0 && endDateObj < dateObj) {
       // Cross-year range like "DEC 30-JAN 2"
-      endDateObj.setFullYear(endDateObj.getFullYear() + 1);
+      endDateObj = new Date(year + 1, endDateObj.getMonth(), endDateObj.getDate());
     }
     return {
       dateObj,
@@ -331,20 +370,26 @@ function parseDateRange(
   const sameMonth = withoutYear.match(/^([A-Za-z]+)\s+(\d{1,2})\s*-\s*(\d{1,2})$/);
   if (sameMonth) {
     const [, mon, startDay, endDay] = sameMonth;
-    const startTs = Date.parse(`${mon} ${startDay}, ${year}`);
-    const endTs = Date.parse(`${mon} ${endDay}, ${year}`);
+    const dateObj = parseMonthDayYear(mon, startDay, year);
+    const parsedEnd = parseMonthDayYear(mon, endDay, year);
     return {
-      dateObj: !isNaN(startTs) ? new Date(startTs) : new Date(0),
-      endDateObj: !isNaN(endTs) ? new Date(endTs) : undefined,
+      dateObj,
+      endDateObj: parsedEnd.getTime() !== 0 ? parsedEnd : undefined,
       month: mon.substring(0, 3).toUpperCase(),
       day: `${startDay}-${endDay}`
     };
   }
 
   // Case 3: Single date e.g. "DEC 19, 2026" or "DEC 19"
-  const parseableDate = explicitYearMatch ? normalized : `${normalized}, ${year}`;
-  const parsedTime = Date.parse(parseableDate);
-  const dateObj = !isNaN(parsedTime) ? new Date(parsedTime) : new Date(0);
+  const singleMatch = withoutYear.match(/^([A-Za-z]+)\s+(\d{1,2})$/);
+  if (singleMatch) {
+    const [, mon, dayStr] = singleMatch;
+    return {
+      dateObj: parseMonthDayYear(mon, dayStr, year),
+      month: mon.substring(0, 3).toUpperCase(),
+      day: dayStr
+    };
+  }
 
   const parts = normalized.split(/\s+/);
   let month = '???';
@@ -356,7 +401,7 @@ function parseDateRange(
     month = normalized.substring(0, 3).toUpperCase();
   }
 
-  return { dateObj, month, day };
+  return { dateObj: new Date(0), month, day };
 }
 
 export function sanitizeHttpUrl(raw: string): string | undefined {
@@ -858,6 +903,103 @@ function getPittsburghTodayMidnight(referenceDate: Date): Date {
   const month = Number(parts.find((p) => p.type === 'month')?.value ?? referenceDate.getMonth() + 1) - 1;
   const day = Number(parts.find((p) => p.type === 'day')?.value ?? referenceDate.getDate());
   return new Date(year, month, day);
+}
+
+export function formatEventRangeLabel(event: ParsedEvent): string | undefined {
+  if (!event.endDateObj) return undefined;
+  const sameMonth =
+    event.dateObj.getFullYear() === event.endDateObj.getFullYear() &&
+    event.dateObj.getMonth() === event.endDateObj.getMonth();
+  if (sameMonth) return undefined;
+  const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const endFmt = event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  return `${startFmt}–${endFmt}, ${event.endDateObj.getFullYear()}`;
+}
+
+export function formatEventIsoDateOnly(date: Date): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function formatEventAriaLabel(event: ParsedEvent): string {
+  const monthLabel = event.month.charAt(0) + event.month.slice(1).toLowerCase();
+  return `Download calendar invite for ${event.title} (${monthLabel} ${event.day})`;
+}
+
+export function getEventIcsFilename(event: ParsedEvent): string {
+  const slug =
+    event.title
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-|-$/g, '') || 'pitt-imps-event';
+  return `${slug}-${formatIcsDate(event.dateObj)}.ics`;
+}
+
+function enrichJsonLdAddress(
+  event: ParsedEvent
+): Record<string, string> | undefined {
+  const base = extractLocationAddress(event.location, event.map, event.address);
+  if (!base) return undefined;
+
+  const sourceText = event.address?.trim() || extractMapLocationQuery(event.map) || '';
+  const zipMatch = sourceText.match(/\b([A-Z]{2})\s+(\d{5}(?:-\d{4})?)\b/);
+  const postalCode = zipMatch ? zipMatch[2] : undefined;
+
+  let streetAddress: string | undefined;
+  if (sourceText) {
+    const parts = sourceText.split(',').map((p) => p.trim()).filter(Boolean);
+    const cityIdx = parts.findIndex(
+      (p) => p.toLowerCase() === base.addressLocality.toLowerCase()
+    );
+    if (cityIdx > 0) {
+      const candidate = parts[cityIdx - 1];
+      if (/\d/.test(candidate)) {
+        streetAddress = candidate;
+      }
+    }
+  }
+
+  return {
+    '@type': 'PostalAddress',
+    ...(streetAddress ? { streetAddress } : {}),
+    addressLocality: base.addressLocality,
+    addressRegion: base.addressRegion,
+    ...(postalCode ? { postalCode } : {}),
+    addressCountry: base.addressCountry
+  };
+}
+
+export function buildEventsJsonLdGraph(events: ParsedEvent[]): Record<string, unknown> {
+  const graph = events.map((event) => {
+    const address = enrichJsonLdAddress(event);
+    const { startDate, endDate } = formatEventIsoDates(event);
+    return {
+      '@type': 'Event',
+      name: event.title,
+      description: event.details
+        ? `${event.title} at ${event.location} (${event.details})`
+        : `${event.title} at ${event.location}`,
+      image: 'https://pittimps.com/og-card.png',
+      startDate,
+      ...(endDate ? { endDate } : {}),
+      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
+      eventStatus: 'https://schema.org/EventScheduled',
+      location: {
+        '@type': 'Place',
+        name: event.location,
+        ...(address ? { address } : {})
+      },
+      organizer: {
+        '@type': 'Organization',
+        name: 'Pitt Imps',
+        url: 'https://pittimps.com/'
+      },
+      url: event.link ?? 'https://pittimps.com/#events'
+    };
+  });
+  return { '@context': 'https://schema.org', '@graph': graph };
 }
 
 export function filterUpcomingEvents(

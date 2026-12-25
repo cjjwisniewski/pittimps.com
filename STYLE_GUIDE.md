@@ -26,18 +26,15 @@ This document defines the visual, structural, and code conventions for **pittimp
 | `--text-muted` | `#8e8579` (`--c-iron-400`) | De-emphasized metadata, empty states, icons |
 | `--accent-color` | `#ffb81c` | Primary CTAs, navbar stripe, event left bar, links |
 | `--accent-hover` | `#e5a310` | Hover state for accent elements |
-| `--accent-alpha` | `rgba(255, 184, 28, 0.12)` | Subtle accent tint |
-| `--accent-border` | `rgba(255, 184, 28, 0.36)` | Accent borders |
-| `--imp-red` | `#c8372d` | Pit Imp red accent (used in favicon) |
 | `--border-color` | `#2b2723` (`--c-iron-800`) | Hairline dividers, card borders |
 | `--border-strong` | `#3f3932` (`--c-iron-700`) | Emblem & card framing, event board borders |
-| `--nav-bg` | `rgba(14, 13, 12, 0.94)` | Sticky header background |
+| `--nav-bg` | `var(--bg-color)` (`#0e0d0c`) | Solid sticky header background |
 
 ---
 
 ## 3. Typography
 
-* **Display Font (`--font-display`):** `'Barlow Condensed', system-ui, sans-serif` (weights `700`–`800`, self-hosted via `@fontsource/barlow-condensed`) for uppercase `h1`, `h2`, `.brand-text`, and event date numbers.
+* **Display Font (`--font-display`):** `'Barlow Condensed', system-ui, sans-serif` (weight `800`, self-hosted via `@fontsource/barlow-condensed`) for uppercase `h1`, `h2`, `.brand-text`, and event date numbers.
 * **Body Font (`--font-family`):** `'IBM Plex Sans', system-ui, -apple-system, sans-serif` (weights `400`–`700`, self-hosted via `@fontsource/ibm-plex-sans`).
 * **Monospace (`--font-mono`):** `'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace` (weights `400`–`500`, self-hosted via `@fontsource/ibm-plex-mono`) for metadata labels, captions, event months/ranges, and action links.
 * **Tabular Numerals:** Apply `font-variant-numeric: tabular-nums` to numeric date blocks (`.event-date .day`).
@@ -67,7 +64,7 @@ This document defines the visual, structural, and code conventions for **pittimp
   * **Logo:** [`public/pitt-imps-emblem.webp`](public/pitt-imps-emblem.webp) (`pitt-imps-emblem-sm.webp` in navbar).
   * **Favicon:** [`public/favicon.svg`](public/favicon.svg) - Scalable SVG Pit Imp silhouette on `#0e0d0c` with `#ffb81c` ring and `#c8372d` fill.
 * **Hero & About Sections:** Unboxed sections separated by `1px solid var(--border-color)` bottom hairlines.
-* **Community Photos (`.community-grid`):** 3-column grid of framed `.community-figure` cards (`height: auto; aspect-ratio: 4 / 3; object-fit: cover;` on `img`) with `2px solid var(--accent-color)` top border and uniform monospace captions.
+* **Community Photos (`.community-grid`):** 3-column grid of framed `.community-figure` cards (`height: auto; aspect-ratio: 4 / 3; object-fit: cover;` on `img`) with `1px solid var(--border-strong)` borders and uniform monospace captions.
 * **Events Board (`.events-board`):** Flat matte `--bg-surface` rows (`1px solid var(--border-strong)` top/bottom), with the next upcoming event highlighted via `.event-row.is-next` (left gold bar) and flat inline monospace action links (`Event Info`, `Map`, `.ics`). Pre-rendered at build time in [`vite.config.ts`](vite.config.ts) from [`public/events.md`](public/events.md) and refreshed client-side in [`src/main.ts`](src/main.ts).
 * **Pit Imp Card (`.mtg-card`):** Static card framing without 3D tilt or foil overlays.
 * **Discord Links:** All Discord invite links point directly to `https://discord.gg/natU8VB4Am` in a new tab (`target="_blank" rel="noopener noreferrer"`).

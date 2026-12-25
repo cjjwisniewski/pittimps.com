@@ -439,40 +439,27 @@ test('buildEventIcs emits timed UTC timestamps for timed events and VALUE=DATE f
 
 test('committed public/events.md generates timed UTC ICS for Vault events and full map locations', () => {
   const md = fs.readFileSync(path.join(repoRoot, 'public/events.md'), 'utf8');
-  const parsed = parseEventsMarkdown(md, new Date('2026-01-01T12:00:00Z'));
+  const parsed = parseEventsMarkdown(md, new Date('2027-01-01T12:00:00Z'));
   const unfoldIcs = (ics) => ics.replace(/\r\n /g, '');
 
-  const eternal = parsed.find((e) => e.title.includes('Eternal Weekend'));
-  assert.ok(eternal, 'Expected Eternal Weekend event');
-  const eternalIcs = buildEventIcs(eternal, new Date('2026-11-30T12:00:00Z'));
-  const eternalUnfolded = unfoldIcs(eternalIcs.content);
+  const janVault = parsed.find((e) => e.location === 'The Vault' && e.month === 'JAN' && e.day === '16');
+  assert.ok(janVault, 'Expected JAN 16 Vault event');
+  const janVaultIcs = buildEventIcs(janVault, new Date('2027-01-01T12:00:00Z'));
+  const janVaultUnfolded = unfoldIcs(janVaultIcs.content);
+  assert.match(janVaultUnfolded, /^DTSTART:20270116T170000Z\r?$/m);
+  assert.match(janVaultUnfolded, /^DTEND:20270116T210000Z\r?$/m);
   assert.match(
-    eternalUnfolded,
-    /^LOCATION:David L\. Lawrence Convention Center\\, 1000 Fort Duquesne Blvd\\, Pittsburgh\\, PA 15222\r?$/m
-  );
-  assert.match(
-    eternalUnfolded,
-    /Map: https:\/\/maps\.google\.com\/\?q=David\+L\.\+Lawrence\+Convention\+Center%2C\+1000\+Fort\+Duquesne\+Blvd%2C\+Pittsburgh%2C\+PA\+15222\r?$/m
-  );
-
-  const decVault = parsed.find((e) => e.location === 'The Vault' && e.month === 'DEC' && e.day === '5');
-  assert.ok(decVault, 'Expected DEC 5 Vault event');
-  const decVaultIcs = buildEventIcs(decVault, new Date('2026-11-30T12:00:00Z'));
-  const decVaultUnfolded = unfoldIcs(decVaultIcs.content);
-  assert.match(decVaultUnfolded, /^DTSTART:20261205T190000Z\r?$/m);
-  assert.match(decVaultUnfolded, /^DTEND:20261205T230000Z\r?$/m);
-  assert.match(
-    decVaultUnfolded,
+    janVaultUnfolded,
     /^LOCATION:The Vault\\, 5274 State Route 30 Suite 18\\, Greensburg\\, PA 15601\r?$/m
   );
   assert.match(
-    decVaultUnfolded,
+    janVaultUnfolded,
     /Map: https:\/\/maps\.google\.com\/\?q=The\+Vault%2C\+5274\+State\+Route\+30\+Suite\+18%2C\+Greensburg%2C\+PA\+15601\r?$/m
   );
 
   const duress = parsed.find((e) => e.title.includes('DuressFest'));
   assert.ok(duress, 'Expected DuressFest event');
-  const duressIcs = buildEventIcs(duress, new Date('2026-11-30T12:00:00Z'));
+  const duressIcs = buildEventIcs(duress, new Date('2027-01-01T12:00:00Z'));
   const duressUnfolded = unfoldIcs(duressIcs.content);
   assert.match(duressUnfolded, /^DTSTART;VALUE=DATE:20270319\r?$/m);
   assert.match(duressUnfolded, /^DTEND;VALUE=DATE:20270322\r?$/m);

@@ -7,9 +7,11 @@ import '@fontsource/ibm-plex-mono/latin-500.css';
 import './style.css';
 import {
   buildEventIcs,
-  extractLocationAddress,
+  buildEventsJsonLdGraph,
   filterUpcomingEvents,
-  formatEventIsoDates,
+  formatEventAriaLabel,
+  formatEventIsoDateOnly,
+  formatEventRangeLabel,
   parseEventsMarkdown,
   type ParsedEvent
 } from './events.ts';
@@ -99,7 +101,8 @@ function downloadEventIcs(event: ParsedEvent): void {
   document.body.appendChild(a);
   a.click();
   a.remove();
-  URL.revokeObjectURL(url);
+  // Defer revocation so Safari/iOS WebKit finishes starting the download
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 function createCalendarActionButton(event: ParsedEvent): HTMLButtonElement {
@@ -107,7 +110,7 @@ function createCalendarActionButton(event: ParsedEvent): HTMLButtonElement {
   btn.type = 'button';
   btn.className = 'event-action-link';
   btn.append(createCalendarIcon(), document.createTextNode('.ics'));
-  btn.setAttribute('aria-label', `Download calendar invite for ${event.title}`);
+  btn.setAttribute('aria-label', formatEventAriaLabel(event));
   btn.addEventListener('click', () => downloadEventIcs(event));
   return btn;
 }
@@ -116,8 +119,9 @@ function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
   const rowEl = document.createElement('article');
   rowEl.className = isNext ? 'event-row is-next' : 'event-row';
 
-  const dateEl = document.createElement('div');
+  const dateEl = document.createElement('time');
   dateEl.className = 'event-date';
+  dateEl.dateTime = formatEventIsoDateOnly(event.dateObj);
 
   const monthEl = document.createElement('span');
   monthEl.className = 'month';
@@ -136,18 +140,12 @@ function renderEventCard(event: ParsedEvent, isNext: boolean): HTMLElement {
   titleEl.textContent = event.title;
   infoEl.appendChild(titleEl);
 
-  if (event.endDateObj) {
-    const sameMonth =
-      event.dateObj.getFullYear() === event.endDateObj.getFullYear() &&
-      event.dateObj.getMonth() === event.endDateObj.getMonth();
-    if (!sameMonth) {
-      const rangeEl = document.createElement('span');
-      rangeEl.className = 'event-range';
-      const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      const endFmt = event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-      rangeEl.textContent = `${startFmt}–${endFmt}, ${event.endDateObj.getFullYear()}`;
-      infoEl.appendChild(rangeEl);
-    }
+  const rangeLabel = formatEventRangeLabel(event);
+  if (rangeLabel) {
+    const rangeEl = document.createElement('span');
+    rangeEl.className = 'event-range';
+    rangeEl.textContent = rangeLabel;
+    infoEl.appendChild(rangeEl);
   }
 
   const locEl = document.createElement('span');
@@ -196,45 +194,10 @@ function injectEventStructuredData(events: ParsedEvent[]): void {
   if (existing) existing.remove();
   if (events.length === 0) return;
 
-  const graph = events.map((event) => {
-    const address = extractLocationAddress(event.location, event.map, event.address);
-    const { startDate, endDate } = formatEventIsoDates(event);
-    return {
-      '@type': 'Event',
-      name: event.title,
-      description: event.details
-        ? `${event.title} at ${event.location} (${event.details})`
-        : `${event.title} at ${event.location}`,
-      image: 'https://pittimps.com/og-card.png',
-      startDate,
-      ...(endDate ? { endDate } : {}),
-      eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-      eventStatus: 'https://schema.org/EventScheduled',
-      location: {
-        '@type': 'Place',
-        name: event.location,
-        ...(address
-          ? {
-              address: {
-                '@type': 'PostalAddress',
-                ...address
-              }
-            }
-          : {})
-      },
-      organizer: {
-        '@type': 'Organization',
-        name: 'Pitt Imps',
-        url: 'https://pittimps.com/'
-      },
-      ...(event.link ? { url: event.link } : { url: 'https://pittimps.com/#events' })
-    };
-  });
-
   const script = document.createElement('script');
   script.id = 'events-jsonld';
   script.type = 'application/ld+json';
-  script.textContent = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+  script.textContent = JSON.stringify(buildEventsJsonLdGraph(events));
   document.head.appendChild(script);
 }
 

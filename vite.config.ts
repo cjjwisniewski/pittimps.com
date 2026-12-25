@@ -1,10 +1,15 @@
 import { defineConfig, type Plugin } from 'vite';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import { resolve } from 'path';
 import {
-    extractLocationAddress,
+    buildEventIcs,
+    buildEventsJsonLdGraph,
     filterUpcomingEvents,
-    formatEventIsoDates,
+    formatEventAriaLabel,
+    formatEventIsoDateOnly,
+    formatEventRangeLabel,
+    getEventIcsFilename,
     parseEventsMarkdown,
     type ParsedEvent,
 } from './src/events.ts';
@@ -16,17 +21,6 @@ function escapeHtml(value: string): string {
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;')
         .replace(/'/g, '&#39;');
-}
-
-function formatEventRangeLabel(event: ParsedEvent): string | undefined {
-    if (!event.endDateObj) return undefined;
-    const sameMonth =
-        event.dateObj.getFullYear() === event.endDateObj.getFullYear() &&
-        event.dateObj.getMonth() === event.endDateObj.getMonth();
-    if (sameMonth) return undefined;
-    const startFmt = event.dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    const endFmt = event.endDateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-    return `${startFmt}–${endFmt}, ${event.endDateObj.getFullYear()}`;
 }
 
 const PIN_ICON =
@@ -48,10 +42,13 @@ function renderEventsHtml(events: ParsedEvent[]): string {
             const rowClass = index === 0 ? 'event-row is-next' : 'event-row';
             const dayClass = event.day.includes('-') ? 'day is-range' : 'day';
             const rangeLabel = formatEventRangeLabel(event);
+            const isoDate = formatEventIsoDateOnly(event.dateObj);
+            const icsFilename = getEventIcsFilename(event);
+            const ariaLabel = formatEventAriaLabel(event);
 
             const parts = [
                 `<article class="${rowClass}">`,
-                `<div class="event-date"><span class="month">${escapeHtml(event.month)}</span><span class="${dayClass}">${escapeHtml(event.day)}</span></div>`,
+                `<time class="event-date" datetime="${isoDate}"><span class="month">${escapeHtml(event.month)}</span><span class="${dayClass}">${escapeHtml(event.day)}</span></time>`,
                 '<div class="event-info">',
                 `<h3>${escapeHtml(event.title)}</h3>`,
                 rangeLabel ? `<span class="event-range">${escapeHtml(rangeLabel)}</span>` : '',
@@ -65,7 +62,7 @@ function renderEventsHtml(events: ParsedEvent[]): string {
                 event.map
                     ? `<a class="event-action-link" href="${escapeHtml(event.map)}" target="_blank" rel="noopener noreferrer">${MAP_ICON}Map</a>`
                     : '',
-                `<button type="button" class="event-action-link" aria-label="Download calendar invite for ${escapeHtml(event.title)}">${CALENDAR_ICON}.ics</button>`,
+                `<a class="event-action-link" href="/events/${escapeHtml(icsFilename)}" download="${escapeHtml(icsFilename)}" aria-label="${escapeHtml(ariaLabel)}">${CALENDAR_ICON}.ics</a>`,
                 '</div>',
                 '</article>',
             ];
@@ -76,47 +73,36 @@ function renderEventsHtml(events: ParsedEvent[]): string {
 
 function buildEventsJsonLd(events: ParsedEvent[]): string {
     if (events.length === 0) return '';
-    const graph = events.map((event) => {
-        const address = extractLocationAddress(event.location, event.map, event.address);
-        const { startDate, endDate } = formatEventIsoDates(event);
-        return {
-            '@type': 'Event',
-            name: event.title,
-            description: event.details
-                ? `${event.title} at ${event.location} (${event.details})`
-                : `${event.title} at ${event.location}`,
-            image: 'https://pittimps.com/og-card.png',
-            startDate,
-            ...(endDate ? { endDate } : {}),
-            eventAttendanceMode: 'https://schema.org/OfflineEventAttendanceMode',
-            eventStatus: 'https://schema.org/EventScheduled',
-            location: {
-                '@type': 'Place',
-                name: event.location,
-                ...(address ? { address: { '@type': 'PostalAddress', ...address } } : {}),
-            },
-            organizer: {
-                '@type': 'Organization',
-                name: 'Pitt Imps',
-                url: 'https://pittimps.com/',
-            },
-            url: event.link ?? 'https://pittimps.com/#events',
-        };
-    });
-    const json = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph }).replace(/</g, '\\u003c');
+    const json = JSON.stringify(buildEventsJsonLdGraph(events)).replace(/</g, '\\u003c');
     return `<script id="events-jsonld" type="application/ld+json">${json}</script>`;
 }
 
+function getLastModifiedDate(): string | undefined {
+    try {
+        const out = execFileSync(
+            'git',
+            ['log', '-1', '--format=%cs', '--', 'public/events.md', 'index.html'],
+            { encoding: 'utf8', cwd: __dirname }
+        ).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(out)) return out;
+    } catch {
+        // Fallback when git metadata is unavailable
+    }
+    return undefined;
+}
+
 function prerenderEventsPlugin(): Plugin {
+    let upcomingEvents: ParsedEvent[] = [];
+
     return {
         name: 'prerender-events',
         transformIndexHtml(html) {
             if (!html.includes('<!--EVENTS_HTML-->')) return html;
             const eventsPath = resolve(__dirname, 'public/events.md');
             const markdown = fs.readFileSync(eventsPath, 'utf8');
-            const upcoming = filterUpcomingEvents(parseEventsMarkdown(markdown));
-            const eventsHtml = renderEventsHtml(upcoming);
-            const jsonLd = buildEventsJsonLd(upcoming);
+            upcomingEvents = filterUpcomingEvents(parseEventsMarkdown(markdown));
+            const eventsHtml = renderEventsHtml(upcomingEvents);
+            const jsonLd = buildEventsJsonLd(upcomingEvents);
 
             let out = html.replace('<!--EVENTS_HTML-->', eventsHtml);
             if (jsonLd) {
@@ -125,12 +111,24 @@ function prerenderEventsPlugin(): Plugin {
             return out;
         },
         closeBundle() {
+            // Emit static .ics files so pre-rendered calendar links work before hydration and without JS
+            if (upcomingEvents.length > 0) {
+                const eventsOutDir = resolve(__dirname, 'dist/events');
+                fs.mkdirSync(eventsOutDir, { recursive: true });
+                for (const event of upcomingEvents) {
+                    const { filename, content } = buildEventIcs(event);
+                    fs.writeFileSync(resolve(eventsOutDir, filename), content, 'utf8');
+                }
+            }
+
+            // Stamp sitemap <lastmod> from latest content commit rather than every daily cron rebuild
             const distSitemap = resolve(__dirname, 'dist/sitemap.xml');
             if (!fs.existsSync(distSitemap)) return;
-            const today = new Date().toISOString().slice(0, 10);
+            const lastmod = getLastModifiedDate();
+            if (!lastmod) return;
             const xml = fs.readFileSync(distSitemap, 'utf8').replace(
                 /<lastmod>[^<]+<\/lastmod>/,
-                `<lastmod>${today}</lastmod>`
+                `<lastmod>${lastmod}</lastmod>`
             );
             fs.writeFileSync(distSitemap, xml, 'utf8');
         },

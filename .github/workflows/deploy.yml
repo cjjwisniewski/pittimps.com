@@ -7,6 +7,7 @@ on:
   pull_request:
     branches:
       - main
+  workflow_dispatch:
   schedule:
     # Daily rebuild (~12:15 AM EST / 1:15 AM EDT) so pre-rendered events & JSON-LD expire cleanly
     - cron: '15 5 * * *'
@@ -15,18 +16,20 @@ permissions:
   contents: read
 
 concurrency:
-  group: pittimps-web-deploy
-  cancel-in-progress: false
+  group: pittimps-web-${{ github.event_name == 'pull_request' && github.head_ref || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'npm'
@@ -40,19 +43,25 @@ jobs:
       - name: Run Automated Tests
         run: npm run test
 
+      - name: Verify Production Build
+        run: npm run build
+
   build-and-deploy:
     needs: test
-    if: github.event_name == 'push' || github.event_name == 'schedule'
+    if: github.event_name == 'push' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Checkout Source Code
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: '22'
           cache: 'npm'
@@ -64,60 +73,119 @@ jobs:
         run: npm run build
 
       - name: Azure Login
-        uses: azure/login@v2
+        uses: azure/login@7184910d9eb2b1c5e48f7073824a90609bb9b6d6 # v2
         with:
           client-id: ${{ vars.AZURE_CLIENT_ID }}
           tenant-id: ${{ vars.AZURE_TENANT_ID }}
           subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
 
       - name: Upload Files to Azure Storage
-        uses: azure/CLI@v2
-        with:
-          azcliversion: latest
-          inlineScript: |
-            set -euo pipefail
+        run: |
+          set -euo pipefail
 
-            # 1. Immutable content-hashed Vite bundles (JS, CSS, WOFF2) first
-            az storage blob upload-batch \
-              --destination '$web' \
-              --destination-path 'assets' \
+          # Explicit Content-Type mapping so Azure Storage never falls back to octet-stream under nosniff
+          content_type_for() {
+            case "$1" in
+              *.html) echo "text/html; charset=utf-8" ;;
+              *.js|*.mjs) echo "application/javascript; charset=utf-8" ;;
+              *.css) echo "text/css; charset=utf-8" ;;
+              *.json) echo "application/json; charset=utf-8" ;;
+              *.xml) echo "application/xml; charset=utf-8" ;;
+              *.md) echo "text/markdown; charset=utf-8" ;;
+              *.txt) echo "text/plain; charset=utf-8" ;;
+              *.ics) echo "text/calendar; charset=utf-8" ;;
+              *.webp) echo "image/webp" ;;
+              *.avif) echo "image/avif" ;;
+              *.png) echo "image/png" ;;
+              *.jpg|*.jpeg) echo "image/jpeg" ;;
+              *.ico) echo "image/x-icon" ;;
+              *.svg) echo "image/svg+xml" ;;
+              *.woff2) echo "font/woff2" ;;
+              *.woff) echo "font/woff" ;;
+              *) echo "application/octet-stream" ;;
+            esac
+          }
+
+          upload_file() {
+            local file="$1"
+            local rel="$2"
+            local cache="$3"
+            local ctype
+            ctype=$(content_type_for "$file")
+            az storage blob upload \
+              --container-name '$web' \
               --account-name pittimpscom \
-              --source ./dist/assets \
+              --name "$rel" \
+              --file "$file" \
               --auth-mode login \
               --overwrite \
-              --content-cache-control "public, max-age=31536000, immutable"
+              --content-type "$ctype" \
+              --content-cache-control "$cache" \
+              --only-show-errors
+          }
 
-            # 2. Static root media, icons, sitemap, robots, security.txt (excluding dist/assets)
-            for ext in webp jpg png svg ico xml txt; do
-              find ./dist -type f -name "*.$ext" -not -path "./dist/assets/*" | while IFS= read -r file; do
-                rel="${file#./dist/}"
-                az storage blob upload \
-                  --container-name '$web' \
-                  --account-name pittimpscom \
-                  --name "$rel" \
-                  --file "$file" \
-                  --auth-mode login \
-                  --overwrite \
-                  --content-cache-control "public, max-age=86400"
-              done
+          # 1. Immutable content-hashed Vite bundles (JS, CSS, WOFF2, WOFF) first
+          find ./dist/assets -type f | while IFS= read -r file; do
+            rel="${file#./dist/}"
+            upload_file "$file" "$rel" "public, max-age=31536000, immutable"
+          done
+
+          # 2. Static root media, icons, robots, security.txt
+          for file in ./dist/*.webp ./dist/*.jpg ./dist/*.png ./dist/*.svg ./dist/*.ico ./dist/robots.txt ./dist/.well-known/security.txt; do
+            if [ -f "$file" ]; then
+              rel="${file#./dist/}"
+              upload_file "$file" "$rel" "public, max-age=86400"
+            fi
+          done
+
+          # 3. Pre-rendered calendar invites (.ics)
+          if [ -d ./dist/events ]; then
+            find ./dist/events -type f -name "*.ics" | while IFS= read -r file; do
+              rel="${file#./dist/}"
+              upload_file "$file" "$rel" "public, max-age=300, must-revalidate"
             done
+          fi
 
-            # 3. Dynamic events markdown: short TTL so schedule updates propagate quickly
-            az storage blob upload-batch \
-              --destination '$web' \
-              --account-name pittimpscom \
-              --source ./dist \
-              --pattern "events.md" \
-              --auth-mode login \
-              --overwrite \
-              --content-cache-control "public, max-age=60, s-maxage=300, must-revalidate"
+          # 4. Dynamic events markdown & generated discovery feeds: short edge TTL
+          if [ -f ./dist/events.md ]; then
+            upload_file ./dist/events.md "events.md" "public, max-age=60, s-maxage=300, must-revalidate"
+          fi
+          for rel in sitemap.xml llms.txt; do
+            if [ -f "./dist/$rel" ]; then
+              upload_file "./dist/$rel" "$rel" "public, max-age=0, s-maxage=300, must-revalidate"
+            fi
+          done
 
-            # 4. HTML pages last: revalidate at browser, short edge TTL
-            az storage blob upload-batch \
-              --destination '$web' \
-              --account-name pittimpscom \
-              --source ./dist \
-              --pattern "*.html" \
-              --auth-mode login \
-              --overwrite \
-              --content-cache-control "public, max-age=0, s-maxage=300, must-revalidate"
+          # 5. HTML pages last: revalidate at browser, short edge TTL
+          for file in ./dist/*.html; do
+            if [ -f "$file" ]; then
+              rel="${file#./dist/}"
+              upload_file "$file" "$rel" "public, max-age=0, s-maxage=300, must-revalidate"
+            fi
+          done
+
+          # 6. Prune orphaned non-immutable blobs while preserving hashed assets/* for open tabs
+          az storage blob list \
+            --container-name '$web' \
+            --account-name pittimpscom \
+            --auth-mode login \
+            --query "[].name" \
+            -o tsv \
+            --only-show-errors | while IFS= read -r blob_name; do
+            case "$blob_name" in
+              assets/*) continue ;;
+            esac
+            if [ ! -f "./dist/$blob_name" ]; then
+              echo "Pruning orphaned blob: $blob_name"
+              az storage blob delete \
+                --container-name '$web' \
+                --account-name pittimpscom \
+                --name "$blob_name" \
+                --auth-mode login \
+                --only-show-errors
+            fi
+          done
+
+      - name: Azure Logout
+        if: always()
+        run: az logout || true
